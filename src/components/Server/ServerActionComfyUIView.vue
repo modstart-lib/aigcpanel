@@ -44,6 +44,7 @@ const checkService = async () => {
 watch(
     () => [props.record.runtime?.status, props.record.runtime?.autoStartStatus],
     () => {
+        
         checkService().then();
     },
 );
@@ -68,6 +69,7 @@ onMounted(async () => {
     if (!isComfyUI()) {
         return;
     }
+    
     try {
         
         await userStore.waitInit();
