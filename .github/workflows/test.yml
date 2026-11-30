@@ -44,7 +44,26 @@ jobs:
           GIT_REPO_BASE: ${{ secrets.GIT_REPO_BASE }}
           GIT_HOST: ${{ secrets.GIT_HOST }}
         run: |
-          git clone -b main "https://${GIT_USER}:${GIT_PASS}@${GIT_HOST}/${GIT_REPO_BASE}/aigcpanel-pro.git" code
+          # Network hiccups (curl 18 / "early EOF" / "unexpected disconnect") happen
+          # on the self-hosted git host regularly: retry up to 3 times, waiting 60s
+          # between attempts, and remove the partial clone before each retry.
+          # http.version=HTTP/1.1 avoids the HTTP/2 stream resets that usually
+          # cause this error on large clones.
+          for attempt in 1 2 3; do
+            echo "git clone attempt ${attempt}/3 ..."
+            if git -c http.version=HTTP/1.1 clone -b main "https://${GIT_USER}:${GIT_PASS}@${GIT_HOST}/${GIT_REPO_BASE}/aigcpanel-pro.git" code; then
+              echo "git clone succeeded on attempt ${attempt}."
+              exit 0
+            fi
+            echo "git clone failed on attempt ${attempt}."
+            rm -rf code
+            if [ "${attempt}" -lt 3 ]; then
+              echo "Waiting 60s before retrying..."
+              sleep 60
+            fi
+          done
+          echo "git clone failed after 3 attempts."
+          exit 1
 
       - name: Git clone repo
         if: runner.os == 'Windows'
@@ -55,7 +74,28 @@ jobs:
           GIT_HOST: ${{ secrets.GIT_HOST }}
         shell: pwsh
         run: |
-          git clone -b main "https://${env:GIT_USER}:${env:GIT_PASS}@${env:GIT_HOST}/${env:GIT_REPO_BASE}/aigcpanel-pro.git" code
+          # Network hiccups (curl 18 / "early EOF" / "unexpected disconnect") happen
+          # on the self-hosted git host regularly: retry up to 3 times, waiting 60s
+          # between attempts, and remove the partial clone before each retry.
+          # http.version=HTTP/1.1 avoids the HTTP/2 stream resets that usually
+          # cause this error on large clones.
+          $url = "https://${env:GIT_USER}:${env:GIT_PASS}@${env:GIT_HOST}/${env:GIT_REPO_BASE}/aigcpanel-pro.git"
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "git clone attempt $attempt/3 ..."
+            git -c http.version=HTTP/1.1 clone -b main $url code
+            if ($LASTEXITCODE -eq 0) {
+              Write-Host "git clone succeeded on attempt $attempt."
+              exit 0
+            }
+            Write-Host "git clone failed on attempt $attempt."
+            if (Test-Path code) { Remove-Item -Recurse -Force code }
+            if ($attempt -lt 3) {
+              Write-Host "Waiting 60s before retrying..."
+              Start-Sleep -Seconds 60
+            }
+          }
+          Write-Host "git clone failed after 3 attempts."
+          exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
