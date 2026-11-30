@@ -1,13 +1,14 @@
+import { Files } from "../mapi/file/main";
+import { Log } from "../mapi/log/main";
 import {
     SendType,
     ServerApiType,
     ServerContext,
     ServerInfo,
 } from "../mapi/server/type";
-import { Files } from "../mapi/file/main";
-import { Log } from "../mapi/log/main";
 import { EncodeUtil } from "../lib/util";
 import { t } from "../config/lang";
+import { createPrepareSupport } from "./prepare";
 
 
 /**
@@ -95,6 +96,15 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
     let starting = false;
     // 离线授权：标记出现后保持待授权状态，写入 auth.json 后重新启动。
     let offlineAuthPending = false;
+    // 本次启动是否已经就绪（ping 成功过一次）。启动阶段进程退出时用它判断
+    // 是「启动失败」还是「正常空闲退出」，避免启动失败后前端空等到超时。
+    let ready = false;
+    // 是否由客户端主动停止（停止产生的退出不是启动失败）
+    let stoppingByUser = false;
+    // 启动序号：旧进程的退出回调不能影响新一轮启动（停止后立刻重新拉起时）
+    let spawnSeq = 0;
+    // stdout/stderr 尾部内容：启动失败时从中提取错误原因（如权重未下载）
+    let outputTail = "";
     // 任务结果缓存：taskId -> result（从 launcher stdout 标准输出解析）
     const taskResults: {
         [taskId: string]: {
@@ -102,6 +112,45 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
             endTime: number;
         };
     } = {};
+    // 实例自身（prepare 需要拿到运行时的 ServerInfo / ServerApi）
+    let self: ServerContext | null = null;
+    // 权重按需下载（prepare）：与 EasyServer 共用同一套实现。
+    // ComfyUI 模型的 config.json 同样用 prepare 声明权重下载入口，
+    // 权重未就绪时不能启动服务（launcher 会直接退出）。
+    const prepare = createPrepareSupport({
+        config,
+        getServerInfo: () => self?.ServerInfo as ServerInfo,
+        getServerApi: () => self?.ServerApi as ServerApiType,
+        send: (type, data) => self?.send(type, data),
+        logTag: "comfyui",
+    });
+
+    // 从进程输出尾部提取最能说明失败原因的一行。
+    // 启动器失败时最后一行常是笼统的 `Error: exit status 4`，
+    // 其前面的业务错误（如「模型权重尚未下载完成」）才是用户需要的信息。
+    const lastErrorMessage = (): string => {
+        const lines = outputTail
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => !!line);
+        const clean = (line: string) =>
+            line
+                .replace(/^\[[EIDW]\]\s*/, "")
+                .replace(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s*-\s*/, "")
+                .slice(0, 300);
+        const isDetail = (line: string) =>
+            !/^(Error:\s*)?(exit status|exit code|signal)/i.test(line) &&
+            /(error|failed|失败|错误|not.?found|尚未|未就绪|missing|traceback)/i.test(
+                line,
+            );
+        for (let i = lines.length - 1; i >= 0; i--) {
+            const line = clean(lines[i]);
+            if (isDetail(line)) {
+                return line;
+            }
+        }
+        return "";
+    };
 
     // 从 stdout 数据流中解析 AigcPanelRunResult[<id>][<base64>] 结果，
     // 合并到 taskResults（合并而非覆盖，避免 Device 环境信息 / End 标记
@@ -129,7 +178,7 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
         }
     };
 
-    return {
+    const context = {
         ServerApi: null as ServerApiType | null,
         ServerInfo: null as ServerInfo | null,
         url() {
@@ -142,6 +191,12 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 data,
             });
         },
+        // 权重按需下载（config.json 的 prepare）：平台在启动服务前先确认权重就绪，
+        // 否则 launcher 会直接退出，界面却只看到任务一直「运行中」。
+        prepareStatus: prepare.prepareStatus,
+        prepare: prepare.prepare,
+        pausePrepare: prepare.pausePrepare,
+        ensurePreparedOrThrow: prepare.ensurePreparedOrThrow,
         async init() {},
         async start() {
             if (starting) {
@@ -151,6 +206,9 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
             }
             starting = true;
             try {
+                // 权重未就绪时直接报错（下载由「下载权重」按钮或导入后自动触发），
+                // 不拉起注定失败的启动进程
+                await this.ensurePreparedOrThrow();
                 await this._doStart();
             } finally {
                 starting = false;
@@ -188,8 +246,42 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 });
             // console.log('command', JSON.stringify(command))
             shellExited = false; // 每次启动重置进程退出标志
+            ready = false;
+            stoppingByUser = false;
+            outputTail = "";
+            const seq = ++spawnSeq;
+            const appendOutput = (data: string) => {
+                outputTail = (outputTail + data).slice(-4000);
+            };
+            // 进程在「服务就绪」之前退出：启动已经失败，必须立刻把原因上报页面，
+            // 否则调用方只能空等启动超时，任务列表里一直显示「运行中」。
+            // 返回值：true = 已处理（不再当作正常退出），false = 就绪后的正常退出。
+            const reportStartFailure = (message: string) => {
+                if (seq !== spawnSeq) {
+                    return true;
+                }
+                if (offlineAuthPending || stoppingByUser) {
+                    return true;
+                }
+                if (ready) {
+                    return false;
+                }
+                this.ServerApi.file
+                    .appendText(
+                        this.ServerInfo.logFile,
+                        `\nComfyUI server exited before ready: ${message || "unknown"}\n`,
+                        { isDataPath: true },
+                    )
+                    .catch(() => {});
+                this.send("error", {
+                    ...this.ServerInfo,
+                    message: message || "",
+                });
+                return true;
+            };
             shellController = await this.ServerApi.app.spawnShell(command, {
                 stdout: (data) => {
+                    appendOutput(data);
                     this.ServerApi.file.appendText(
                         this.ServerInfo.logFile,
                         data,
@@ -224,6 +316,7 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                     }
                 },
                 stderr: (data) => {
+                    appendOutput(data);
                     this.ServerApi.file.appendText(
                         this.ServerInfo.logFile,
                         data,
@@ -234,10 +327,16 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 },
                 success: (data) => {
                     shellExited = true;
+                    // 启动器在权重未下载等前置失败时也会以 0 退出（错误写在
+                    // stdout），此时不能当作正常停止，否则调用方会空等到超时
+                    if (reportStartFailure(lastErrorMessage())) {
+                        return;
+                    }
                     this.send("success", this.ServerInfo);
                 },
                 error: (data, code) => {
                     shellExited = true;
+                    appendOutput(data);
                     this.ServerApi.file.appendText(
                         this.ServerInfo.logFile,
                         data,
@@ -245,8 +344,8 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                             isDataPath: true,
                         },
                     );
-                    if (offlineAuthPending) {
-                        // 等待用户输入离线授权码，不向前端报错
+                    // 启动阶段的失败 / 等待离线授权 / 用户主动停止都已处理
+                    if (reportStartFailure(lastErrorMessage())) {
                         return;
                     }
                     this.send("error", this.ServerInfo);
@@ -263,7 +362,11 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 const res = await this.ServerApi.request(
                     `${this.url()}system_stats`,
                 );
-                return !!res && !!res["system"];
+                const ok = !!res && !!res["system"];
+                if (ok) {
+                    ready = true;
+                }
+                return ok;
             } catch (e) {
                 // console.log('ping error', e)
             }
@@ -273,6 +376,8 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
             this.send("stopping", this.ServerInfo);
             try {
                 if (shellController) {
+                    // 用户主动停止：随后的进程退出按「已停止」处理，不当作启动失败
+                    stoppingByUser = true;
                     shellController.stop();
                     shellController = null;
                 }
@@ -280,7 +385,9 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 // console.log('stop error', e)
             }
             serverRuntime.port = 0;
+            ready = false;
             this.send("stopped", this.ServerInfo);
+            this.send("success", this.ServerInfo);
         },
         // 中止指定任务：仅当该任务正在执行时才通知启动器取消
         async cancelTask(taskId: string) {
@@ -533,6 +640,8 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
             };
             try {
                 this.send("taskRunning", { id: data.id });
+                // 权重未就绪直接抛错（提示先下载权重），不下发注定失败的任务
+                await this.ensurePreparedOrThrow();
                 // 清理旧缓存，避免同 taskId 残留结果命中
                 delete taskResults[data.id];
                 const configData = await configCalculator(data);
@@ -846,5 +955,7 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 },
             );
         },
-    };
+    } as ServerContext;
+    self = context;
+    return context;
 };

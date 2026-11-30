@@ -79,4 +79,6 @@ export type ServerRuntime = {
     prepareTotalSize?: number;
     // 下载失败原因（status = ERROR 且来自 prepare 时展示）
     prepareError?: string | null;
+    // 服务启动失败原因（启动进程在就绪前退出时记录，如权重未就绪）
+    startError?: string;
 };

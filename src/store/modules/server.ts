@@ -100,12 +100,16 @@ const createEventChannel = (
             case "success":
                 clearTimeout(serverRuntime.pingCheckTimer);
                 serverRuntime.status = EnumServerStatus.STOPPED;
+                serverRuntime.startError = "";
                 window.__page.destroyChannel(eventChannel);
                 updateRunningServerCount().then();
                 break;
             case "error":
                 clearTimeout(serverRuntime.pingCheckTimer);
                 serverRuntime.status = EnumServerStatus.ERROR;
+                // 启动失败原因（服务进程在就绪前退出时随事件上报），
+                // 任务据此立即失败并展示可读的原因，而不是空等到超时
+                serverRuntime.startError = (data && data.message) || "";
                 window.__page.destroyChannel(eventChannel);
                 updateRunningServerCount().then();
                 break;
@@ -1168,6 +1172,19 @@ export const serverStore = defineStore("server", {
                 serverInfo.version,
             );
             if (callRecord) {
+                // 权重状态可能尚未同步（刚导入 / 刚启动）：以主进程的实际状态为准，
+                // 否则未下载权重的模型会被放行，任务只能等服务启动失败后才失败
+                if (callRecord.config?.prepare) {
+                    try {
+                        this.applyPrepareStatus(
+                            callRecord,
+                            await $mapi.server.prepareStatus(serverInfo),
+                        );
+                    } catch (e) {
+                        // 查询失败不阻断调用：启动时的权重校验仍会兜底
+                        console.error("server.call.prepareStatus", e);
+                    }
+                }
                 const availability = this.serverAvailability(callRecord);
                 if (!availability.available) {
                     Dialog.tipError(
@@ -1201,12 +1218,40 @@ export const serverStore = defineStore("server", {
                         // autoStart 模型 record.status 恒为 RUNNING，会导致
                         // start() 的状态检查短路直接返回（服务永不启动）。
                         runtime.status = EnumServerStatus.STARTING;
+                        runtime.startError = "";
                         runtime.startTimestampMS = TimeUtil.timestampMS();
                         runtime.logFile = `logs/${server.name}_${server.version}_${TimeUtil.dateString()}_${runtime.startTimestampMS}.log`;
                         runtime.eventChannelName = createEventChannel(server);
                         // 重新获取 serverInfo（含 logFile / eventChannelName）
                         serverInfoForPing = await this.serverInfo(server);
-                        await $mapi.server.start(serverInfoForPing);
+                        try {
+                            await $mapi.server.start(serverInfoForPing);
+                        } catch (e) {
+                            // 启动前置校验失败（如权重未就绪）：立即标记失败，
+                            // 模型卡片不会停在「启动中」，任务也能马上失败
+                            runtime.status = EnumServerStatus.ERROR;
+                            let reason = "";
+                            try {
+                                const status: any =
+                                    await $mapi.server.prepareStatus(
+                                        serverInfoForPing,
+                                    );
+                                if (
+                                    status &&
+                                    status.required &&
+                                    !status.ready
+                                ) {
+                                    reason = t("error.prepareNotReady");
+                                }
+                            } catch (prepareError) {
+                                // ignore：用原始错误兜底
+                            }
+                            if (!reason) {
+                                reason = mapError(e);
+                            }
+                            runtime.startError = reason;
+                            throw new Error(reason);
+                        }
                     }
                     // 等待服务就绪：优先 HTTP ping（不依赖事件通道）。
                     // 用独立变量记录是否真正就绪——runtime.status 对 autoStart
@@ -1222,8 +1267,21 @@ export const serverStore = defineStore("server", {
                         }
                         if (ok) {
                             runtime.status = EnumServerStatus.RUNNING;
+                            runtime.startError = "";
                             startedOk = true;
                             break;
+                        }
+                        // 启动进程已经退出/报错：不再空等启动超时。
+                        // 否则模型已经失败，任务列表里却一直显示「运行中」。
+                        if (runtime.status === EnumServerStatus.ERROR) {
+                            throw new Error(
+                                t("error.comfyuiStartFailed", {
+                                    msg:
+                                        runtime.startError ||
+                                        runtime.prepareError ||
+                                        t("error.comfyuiServiceExited"),
+                                }),
+                            );
                         }
                         await wait(2000);
                     }
