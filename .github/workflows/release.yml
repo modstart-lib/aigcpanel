@@ -107,31 +107,12 @@ jobs:
         run: npm install
 
       # ── Windows build environment ─────────────────────────────────────────────
-      - name: Configure Windows build environment
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          "GYP_MSVS_VERSION=2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          # npm_config_ prefix is npm's way to inject config values via env vars
-          # (avoids 'msvs_version is not a valid npm option' error from npm config set)
-          "npm_config_msvs_version=2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Install Visual Studio Build Tools
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $params = @(
-            "--add", "Microsoft.VisualStudio.Workload.VCTools",
-            "--includeRecommended"
-          )
-          if ($env:RUNNER_ARCH -eq 'ARM64') {
-            $params += @(
-              "--add", "Microsoft.VisualStudio.Component.VC.ARM64",
-              "--add", "Microsoft.VisualStudio.Component.VC.Tools.ARM64"
-            )
-          }
-          choco install visualstudio2022buildtools --params ($params -join ' ') -y
-
+      # No toolchain setup is needed: windows-latest and windows-11-arm already
+      # ship Visual Studio (2022 / 2026) including the ARM64 C++ tools, and after
+      # the binding.gyp removals below no native module is compiled on Windows.
+      # Do not pin msvs_version=2022 anymore: windows-11-arm switched to the
+      # Visual Studio 2026 image on 2026-09-30, and a 2022 pin makes node-gyp
+      # fail with "Could not find any Visual Studio installation to use".
       - name: Install Dependencies (Windows)
         if: runner.os == 'Windows'
         working-directory: code
@@ -147,6 +128,18 @@ jobs:
           }
           if (Test-Path "node_modules\bufferutil\build") {
             Remove-Item -Recurse -Force "node_modules\bufferutil\build"
+          }
+          # better-sqlite3 13.x is N-API and ships prebuilt binaries
+          # (prebuilds/win32-x64.node / win32-arm64.node). Its binding.gyp is a
+          # no-op when a prebuild exists, but @electron/rebuild only checks for
+          # the existence of binding.gyp, and node-gyp must still find a VS
+          # toolchain just to configure the project. Removing it skips a
+          # pointless rebuild (and the whole toolchain requirement).
+          if (Test-Path "node_modules\better-sqlite3\binding.gyp") {
+            Remove-Item "node_modules\better-sqlite3\binding.gyp" -Force
+          }
+          if (Test-Path "node_modules\better-sqlite3\build") {
+            Remove-Item -Recurse -Force "node_modules\better-sqlite3\build"
           }
           npx electron-builder install-app-deps
 
