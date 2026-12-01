@@ -5,6 +5,7 @@ import VideoPreviewBox from "./VideoPreviewBox.vue";
 import AudioPlayerButton from "./AudioPlayerButton.vue";
 import TextTruncateView from "../TextTruncateView.vue";
 import { Dialog } from "../../lib/dialog";
+import { resultDisplayFiles } from "../../lib/resultFiles";
 import { t } from "../../lang";
 
 /**
@@ -63,9 +64,10 @@ const defItems = computed(() => {
 });
 
 // 模式 2：无 resultDef 时常规渲染
+// url 是主文件，也包含在 files 中（ComfyUI 结果约定），合并去重后只渲染一次
 const fallback = computed(() => {
     const r = props.result || {};
-    const urls = toList(r.url).concat(toList(r.files));
+    const urls = resultDisplayFiles(r);
     return {
         urls,
         text: r.text || "",

@@ -1,4 +1,5 @@
 import { t } from "../../../lang";
+import { saveResultFiles, uniqueValues } from "../../../lib/resultFiles";
 import { TaskRecord, TaskService } from "../../../service/TaskService";
 import { TaskChangeType, useTaskStore } from "../../../store/modules/task";
 import { TaskRunResult } from "./type";
@@ -61,88 +62,16 @@ const hubSaveOneFile = async (file: string): Promise<string> => {
  * - 无 resultDef：递归扫描全部字段，字符串值会尝试归档（本地文件路径 / http 地址
  *   会被复制入库；普通文字字符串保留不变），文字类字段（text/records/msg 等）跳过。
  *
+ * 同一来源文件只归档一份：ComfyUI 结果中 url 与 files[0] 指向同一文件，
+ * 分开归档会产生两份内容相同的 hub 文件。
+ *
  * 返回新结果对象，原对象不被修改。
  */
 export const hubSaveResultFiles = async (
     result: any,
     resultDef?: any[],
 ): Promise<any> => {
-    if (!result || typeof result !== "object" || Array.isArray(result)) {
-        return result;
-    }
-    // 有 resultDef：按定义精确处理 file / files 字段
-    if (Array.isArray(resultDef) && resultDef.length > 0) {
-        const fileFieldNames = new Set<string>();
-        for (const def of resultDef) {
-            if (
-                def &&
-                (def.type === "file" || def.type === "files") &&
-                def.name
-            ) {
-                fileFieldNames.add(def.name);
-            }
-        }
-        const newResult: any = { ...result };
-        for (const name of fileFieldNames) {
-            const value = newResult[name];
-            if (value == null) {
-                continue;
-            }
-            if (Array.isArray(value)) {
-                const saved: string[] = [];
-                for (const v of value) {
-                    saved.push(await hubSaveOneFile(v));
-                }
-                newResult[name] = saved;
-            } else if (typeof value === "string") {
-                newResult[name] = await hubSaveOneFile(value);
-            }
-        }
-        return newResult;
-    }
-    // 无 resultDef：递归扫描，文件字段归档、文字字段保留
-    return await hubSaveObjectDeep(result);
-};
-
-// 已知纯文字字段（不做文件归档处理）
-const SKIP_TEXT_FIELDS = new Set([
-    "text",
-    "records",
-    "msg",
-    "error",
-    "prompt",
-    "title",
-    "description",
-    "name",
-]);
-
-const hubSaveValueDeep = async (v: any): Promise<any> => {
-    if (typeof v === "string") {
-        return await hubSaveOneFile(v);
-    }
-    if (Array.isArray(v)) {
-        const saved: any[] = [];
-        for (const item of v) {
-            saved.push(await hubSaveValueDeep(item));
-        }
-        return saved;
-    }
-    if (v && typeof v === "object") {
-        return await hubSaveObjectDeep(v);
-    }
-    return v;
-};
-
-const hubSaveObjectDeep = async (obj: any): Promise<any> => {
-    const newResult: any = {};
-    for (const k in obj) {
-        if (SKIP_TEXT_FIELDS.has(k)) {
-            newResult[k] = obj[k];
-            continue;
-        }
-        newResult[k] = await hubSaveValueDeep(obj[k]);
-    }
-    return newResult;
+    return await saveResultFiles(result, resultDef, hubSaveOneFile);
 };
 
 /**
@@ -169,7 +98,9 @@ export const collectHubResultFiles = async (result: any): Promise<string[]> => {
             /* ignore */
         }
     }
-    return files;
+    // Same file can be referenced by several fields (url and files[0]): return
+    // each hub path once so task deletion does not process it repeatedly.
+    return uniqueValues(files);
 };
 
 export const createTaskRunResult = async (
