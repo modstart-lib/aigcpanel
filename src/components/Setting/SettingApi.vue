@@ -160,6 +160,19 @@ async function saveToken() {
             </div>
         </div>
 
+        <!-- 跨域访问（与局域网开关无关，始终允许所有来源） -->
+        <div class="flex mb-3 items-center">
+            <div class="w-24 flex-shrink-0">{{ t("api.corsAccess") }}</div>
+            <div class="flex items-center gap-3">
+                <span class="text-gray-400 text-sm">
+                    {{ t("api.corsAlwaysOn") }}
+                </span>
+                <span class="text-xs text-gray-400">
+                    {{ t("api.corsHint") }}
+                </span>
+            </div>
+        </div>
+
         <!-- 文档 -->
         <div class="flex mb-3">
             <div class="w-24 flex-shrink-0">{{ $t("common.docs") }}</div>
