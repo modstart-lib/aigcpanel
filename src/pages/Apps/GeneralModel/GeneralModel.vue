@@ -6,6 +6,7 @@ import TaskBatchDeleteAction from "../../../components/Server/TaskBatchDeleteAct
 import TaskBatchDownloadAction from "../../../components/Server/TaskBatchDownloadAction.vue";
 import TaskCancelAction from "../../../components/Server/TaskCancelAction.vue";
 import TaskDeleteAction from "../../../components/Server/TaskDeleteAction.vue";
+import TaskRetryAction from "../../../components/Server/TaskRetryAction.vue";
 import TaskDuration from "../../../components/Server/TaskDuration.vue";
 import TaskTitleField from "../../../components/Server/TaskTitleField.vue";
 import TaskBizStatus from "../../../components/common/TaskBizStatus.vue";
@@ -152,6 +153,10 @@ const onFilterChange = () => {
                             </div>
                             <div class="">
                                 <TaskDeleteAction
+                                    :record="r"
+                                    @update="doRefresh"
+                                />
+                                <TaskRetryAction
                                     :record="r"
                                     @update="doRefresh"
                                 />
