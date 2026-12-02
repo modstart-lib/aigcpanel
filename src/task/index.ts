@@ -1,94 +1,82 @@
 import { nextTick } from "vue";
-import {
-    AudioNormal,
-    AudioNormalCleaner,
-} from "../pages/Apps/AudioNormal/task";
-import { Ffmpeg, FfmpegCleaner } from "../pages/Apps/Ffmpeg/task";
+import { AudioNormal, AudioNormalCleaner } from "../apps/AudioNormal/task";
+import { Ffmpeg, FfmpegCleaner } from "../apps/Ffmpeg/task";
 import {
     ImageToImage,
     ImageToImageCleaner,
-} from "../pages/Apps/ImageToImage/task";
+} from "../pages/Studio/Media/ImageToImage/task";
 import {
     ImageToVideo,
     ImageToVideoCleaner,
-} from "../pages/Apps/ImageToVideo/task";
-import {
-    LongTextTts,
-    LongTextTtsCleaner,
-} from "../pages/Apps/LongTextTts/task";
+} from "../pages/Studio/Media/ImageToVideo/task";
+import { LongTextTts, LongTextTtsCleaner } from "../apps/LongTextTts/task";
 import {
     MediaFormatConvert,
     MediaFormatConvertCleaner,
-} from "../pages/Apps/MediaFormatConvert/task";
-import {
-    SoundReplace,
-    SoundReplaceCleaner,
-} from "../pages/Apps/SoundReplace/task";
-import {
-    SubtitleTts,
-    SubtitleTtsCleaner,
-} from "../pages/Apps/SubtitleTts/task";
+} from "../apps/MediaFormatConvert/task";
+import { SoundReplace, SoundReplaceCleaner } from "../apps/SoundReplace/task";
+import { SubtitleTts, SubtitleTtsCleaner } from "../apps/SubtitleTts/task";
 import {
     TextToImage,
     TextToImageCleaner,
-} from "../pages/Apps/TextToImage/task";
+} from "../pages/Studio/Media/TextToImage/task";
 import {
     TextToVideo,
     TextToVideoCleaner,
-} from "../pages/Apps/TextToVideo/task";
+} from "../pages/Studio/Media/TextToVideo/task";
 import {
     VideoBackground,
     VideoBackgroundCleaner,
-} from "../pages/Apps/VideoBackground/task";
+} from "../apps/VideoBackground/task";
 import {
     VideoBackgroundReplace,
     VideoBackgroundReplaceCleaner,
-} from "../pages/Apps/VideoBackgroundReplace/task";
+} from "../apps/VideoBackgroundReplace/task";
 import {
     VideoCompress,
     VideoCompressCleaner,
-} from "../pages/Apps/VideoCompress/task";
-import { VideoGenFlow } from "../pages/Apps/VideoGenFlow/task";
+} from "../apps/VideoCompress/task";
+import { VideoGenFlow } from "../pages/Studio/OneClick/VideoGenFlow/task";
 import {
     VideoKeepPart,
     VideoKeepPartCleaner,
-} from "../pages/Apps/VideoKeepPart/task";
-import { VideoMark, VideoMarkCleaner } from "../pages/Apps/VideoMark/task";
-import { VideoMerge, VideoMergeCleaner } from "../pages/Apps/VideoMerge/task";
+} from "../apps/VideoKeepPart/task";
+import { VideoMark, VideoMarkCleaner } from "../apps/VideoMark/task";
+import { VideoMerge, VideoMergeCleaner } from "../apps/VideoMerge/task";
 import {
     VideoMergeAudio,
     VideoMergeAudioCleaner,
-} from "../pages/Apps/VideoMergeAudio/task";
+} from "../apps/VideoMergeAudio/task";
 import {
     VideoMergeImage,
     VideoMergeImageCleaner,
-} from "../pages/Apps/VideoMergeImage/task";
+} from "../apps/VideoMergeImage/task";
 import {
     VideoQuickCut,
     VideoQuickCutCleaner,
-} from "../pages/Apps/VideoQuickCut/task";
+} from "../apps/VideoQuickCut/task";
 import {
     VideoSizeConvert,
     VideoSizeConvertCleaner,
-} from "../pages/Apps/VideoSizeConvert/task";
-import { VideoSpeed, VideoSpeedCleaner } from "../pages/Apps/VideoSpeed/task";
+} from "../apps/VideoSizeConvert/task";
+import { VideoSpeed, VideoSpeedCleaner } from "../apps/VideoSpeed/task";
 import {
     VideoSpeedPart,
     VideoSpeedPartCleaner,
-} from "../pages/Apps/VideoSpeedPart/task";
+} from "../apps/VideoSpeedPart/task";
 import {
     VideoSubtitle,
     VideoSubtitleCleaner,
-} from "../pages/Apps/VideoSubtitle/task";
-import { VideoZoom, VideoZoomCleaner } from "../pages/Apps/VideoZoom/task";
+} from "../apps/VideoSubtitle/task";
+import { VideoZoom, VideoZoomCleaner } from "../apps/VideoZoom/task";
 import {
     GeneralModel,
     GeneralModelCleaner,
-} from "../pages/Apps/GeneralModel/task";
+} from "../pages/Studio/GeneralModel/task";
 import {
     GeneralComfyUI,
     GeneralComfyUICleaner,
-} from "../pages/Apps/GeneralComfyUI/task";
+} from "../pages/Studio/GeneralComfyUI/task";
 import { TaskService } from "../service/TaskService";
 
 import { useServerStore } from "../store/modules/server";

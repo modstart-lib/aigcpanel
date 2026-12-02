@@ -4,7 +4,7 @@ import { nextTick, ref, watch } from "vue";
 import { t } from "../../lang";
 import { Dialog } from "../../lib/dialog";
 import SpeakerSelector from "./SpeakerSelector.vue";
-import SoundPromptSelector from "../../pages/Video/components/SoundPromptSelector.vue";
+import SoundPromptSelector from "../../pages/Studio/Sound/components/SoundPromptSelector.vue";
 import FileSelector from "./FileSelector.vue";
 import AudioSelector from "./AudioSelector.vue";
 import IconShuffle from "~icons/mdi/shuffle";

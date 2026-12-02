@@ -11,7 +11,7 @@ import { TaskService } from "../service/TaskService";
 import { StorageService } from "../service/StorageService";
 import { VideoTemplateService } from "../service/VideoTemplateService";
 import Router from "../router";
-import { AllApps } from "./Apps/all";
+import { AllApps } from "../apps/all";
 import { testActionSet, testActionUnset } from "../utils/test";
 
 
@@ -109,7 +109,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 导航卡片 -->
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
             <div
                 class="bg-white dark:bg-gray-800 rounded-xl p-5 cursor-pointer hover:shadow-md border border-gray-100 dark:border-gray-700 transition-all group flex items-center justify-between relative overflow-hidden"
                 data-nav="soundGenerate"
@@ -150,6 +150,27 @@ onUnmounted(() => {
                     class="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-125 group-hover:rotate-12 transition-all duration-300"
                 >
                     <i-mdi-video-account class="text-blue-500 text-2xl" />
+                </div>
+            </div>
+            <div
+                class="bg-white dark:bg-gray-800 rounded-xl p-5 cursor-pointer hover:shadow-md border border-gray-100 dark:border-gray-700 transition-all group flex items-center justify-between relative overflow-hidden"
+                data-nav="imageVideo"
+                @click="$router.push('/video?tab=TextToImage')"
+            >
+                <div class="flex-grow z-10 w-0">
+                    <div
+                        class="font-bold text-gray-800 dark:text-gray-200 text-base mb-1"
+                    >
+                        {{ $t("tool.imageGeneration") }}
+                    </div>
+                    <div class="text-gray-500 text-xs truncate pr-2">
+                        {{ $t("home.imageVideoDesc") }}
+                    </div>
+                </div>
+                <div
+                    class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-125 group-hover:rotate-12 transition-all duration-300"
+                >
+                    <i-mdi-image-multiple class="text-emerald-500 text-2xl" />
                 </div>
             </div>
             <div

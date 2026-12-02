@@ -69,6 +69,9 @@ export type TaskRecord<
 
     title: string;
 
+    /** 批量提交时同一组任务共用的标识（单条任务为空） */
+    groupId?: string;
+
     status?: "queue" | "wait" | "running" | "success" | "fail" | "pause";
     statusMsg?: string;
     startTime?: number;
@@ -131,6 +134,10 @@ export type TaskPageQuery = {
     pageSize?: number;
     serverName?: string;
     statusList?: Exclude<TaskRecord["status"], "pause">[];
+    /** 只看某次批量提交的一组任务 */
+    groupId?: string;
+    /** 不看批量提交的任务，只留单条提交的任务（一键成片等列表用） */
+    onlyUngrouped?: boolean;
 };
 
 const normalizePageQuery = (query: TaskPageQuery) => ({
@@ -152,6 +159,15 @@ const buildTaskWhere = (biz: TaskBiz | null, query: TaskPageQuery) => {
     if (query.serverName) {
         wheres.push("serverName = ?");
         params.push(query.serverName);
+    }
+    if (query.groupId) {
+        wheres.push("groupId = ?");
+        params.push(query.groupId);
+    }
+    if (query.onlyUngrouped) {
+        // Batch submissions always carry a groupId: hiding grouped rows keeps
+        // them out of the single-task lists (e.g. the one-click video page).
+        wheres.push("(groupId IS NULL OR groupId = '')");
     }
     const statusList = query.statusList || [];
     if (statusList.length > 0) {
@@ -249,6 +265,37 @@ export const TaskService = {
         );
         return records.map(this.decodeRecord) as TaskRecord[];
     },
+    /**
+     * 批量任务分组概览：每组一行统计，供批量页折叠展示。
+     */
+    async listGroups(
+        biz: TaskBiz,
+        limit = 20,
+    ): Promise<
+        {
+            groupId: string;
+            total: number;
+            success: number;
+            fail: number;
+            running: number;
+            createdAt: number;
+        }[]
+    > {
+        return await window.$mapi.db.select(
+            `SELECT groupId,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success,
+                    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS fail,
+                    SUM(CASE WHEN status IN ('queue','running','wait') THEN 1 ELSE 0 END) AS running,
+                    MAX(createdAt) AS createdAt
+             FROM ${this.tableName()}
+             WHERE biz = ? AND type = ? AND groupId IS NOT NULL AND groupId != ''
+             GROUP BY groupId
+             ORDER BY MAX(id) DESC
+             LIMIT ?`,
+            [biz, TaskType.User, limit],
+        );
+    },
     async countPage(biz: TaskBiz, query: TaskPageQuery = {}): Promise<number> {
         const { where, params } = buildTaskWhere(biz, query);
         const result = await window.$mapi.db.first(
@@ -339,6 +386,7 @@ export const TaskService = {
             "serverVersion",
             "param",
             "modelConfig",
+            "groupId",
         ];
         if (!("type" in record)) {
             record.type = TaskType.User;

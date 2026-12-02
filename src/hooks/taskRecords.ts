@@ -9,6 +9,8 @@ export type UseTaskRecordsOption = {
     serverName?: () => string;
     // Extra filter for pickers that only show one status (e.g. successful sounds)
     statusList?: Exclude<TaskRecord["status"], "pause">[];
+    // Lists that must not show batch submissions (rows created with a groupId)
+    onlyUngrouped?: boolean;
     // Lists that used to wait before re-reading keep the same delay
     patchDelay?: number;
     // Per-row decoration kept from the previous list implementation
@@ -43,6 +45,7 @@ export const useTaskRecords = (
         pageSize,
         serverName: option.serverName?.() || "",
         statusList: option.statusList,
+        onlyUngrouped: option.onlyUngrouped,
     });
 
     const reload = async () => {
@@ -97,6 +100,7 @@ export const useTaskRecords = (
         const serverName = option.serverName?.() || "";
         const matchesFilter =
             (!serverName || record.serverName === serverName) &&
+            (!option.onlyUngrouped || !record.groupId) &&
             (!option.statusList ||
                 (!!record.status &&
                     (option.statusList as string[]).includes(record.status)));

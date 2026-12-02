@@ -40,7 +40,8 @@ function resolveDeveloperIdentity() {
  * This avoids Gatekeeper errors on quarantined apps for unsigned native
  * addons (better-sqlite3, etc.).
  */
-function signNodeModules(appPath, identity) {
+function signNodeModules(appPath, identity, options = {}) {
+    const {timestamp = true} = options;
     if (!identity) {
         console.warn("  • [WARN] No Developer ID Application certificate found, skipping .node signing");
         return;
@@ -57,10 +58,11 @@ function signNodeModules(appPath, identity) {
         return;
     }
     console.log(`  • Signing ${nodeFiles.length} .node file(s) with identity: ${identity}`);
+    const timestampArg = timestamp ? '--timestamp' : '--timestamp=none';
     for (const file of nodeFiles) {
         try {
             execSync(
-                `codesign --sign "${identity}" --force --options runtime --timestamp "${file}" 2>&1`,
+                `codesign --sign "${identity}" --force --options runtime ${timestampArg} "${file}" 2>&1`,
                 {stdio: ["ignore", "pipe", "pipe"], timeout: 30000}
             );
             console.log(`    ✓ ${file}`);
@@ -98,10 +100,12 @@ exports.default = async function notarizing(context) {
         console.log(`  • Skipping notarization for local install`);
         const identity = resolveDeveloperIdentity();
         if (identity) {
-            signNodeModules(appPath, identity);
+            // electron-builder already signed the bundle; keep the extra pass
+            // offline too (no timestamp server) so local builds stay quick.
+            signNodeModules(appPath, identity, {timestamp: false});
             console.log(`  • Re-signing .app bundle to update CodeResources and preserve entitlements`);
             execSync(
-                `codesign --sign "${identity}" --force --options runtime --timestamp --entitlements "${entitlementsPath}" "${appPath}" 2>&1`,
+                `codesign --sign "${identity}" --force --options runtime --timestamp=none --entitlements "${entitlementsPath}" "${appPath}" 2>&1`,
                 {stdio: ["ignore", "pipe", "pipe"], timeout: 60000}
             );
             verifyAppEntitlements(appPath);

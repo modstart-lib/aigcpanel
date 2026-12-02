@@ -37,7 +37,10 @@ function run(cmd, opts = {}) {
   try {
     execSync(cmd, {cwd, stdio, timeout, shell: true, env: {...process.env, ...env}});
   } catch (e) {
-    console.error(`\n✖ 命令失败 (exit ${e.status}): ${cmd}`);
+    // exit null with a signal/code means the command was killed, not that the
+    // build itself reported an error: say so instead of leaving it unexplained.
+    const killedBy = e.code === 'ETIMEDOUT' ? `超时 ${timeout}ms 被终止` : e.signal ? `被信号 ${e.signal} 终止` : null;
+    console.error(`\n✖ 命令失败 (exit ${e.status})${killedBy ? ` [${killedBy}]` : ''}: ${cmd}`);
     if (e.stderr) process.stderr.write(e.stderr.toString().trim() + '\n');
     process.exit(1);
   }
@@ -98,7 +101,11 @@ function buildProject() {
     // 本地安装不公证（公证需上传构建产物到苹果，仅发布时使用）
     SKIP_NOTARIZE: 'true',
   };
-  run('npm run build', {env});
+  // A full local build signs every nested Mach-O in the .app with the Developer
+  // ID identity and an Apple timestamp, so it regularly runs longer than the
+  // generic 10-minute default. With the default, execSync kills the child and
+  // reports "命令失败 (exit null)" mid-signing, so allow a much larger budget.
+  run('npm run build', {env, timeout: 3_600_000});
   console.log('  ✓ 构建完成');
 }
 

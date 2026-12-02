@@ -138,7 +138,7 @@ const doUser = async () => {
                 href="javascript:;"
             >
                 <div class="flex justify-center">
-                    <i-mdi-account-circle-outline class="text-xl" />
+                    <i-mdi-palette-outline class="text-xl" />
                 </div>
                 <div class="text-sm truncate">{{ $t("nav.video") }}</div>
             </a>

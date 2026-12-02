@@ -111,7 +111,7 @@
     },
     "linux": {
         "icon": "logo.icns",
-        "desktop": "logo",
+
         "maintainer": "AigcPanel",
         "category": "Utility",
         "target": [

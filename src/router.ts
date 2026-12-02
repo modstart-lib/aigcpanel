@@ -9,10 +9,10 @@ const routes = [
             { path: "home", component: () => import("./pages/Home.vue") },
             {
                 path: "video",
-                component: () => import("./pages/Video.vue"),
+                component: () => import("./pages/Studio.vue"),
             },
             { path: "server", component: () => import("./pages/Server.vue") },
-            { path: "tool", component: () => import("./pages/Tool.vue") },
+            { path: "tool", component: () => import("./pages/Apps.vue") },
             { path: "live", component: () => import("./pages/Live.vue") },
             {
                 path: "workflow",
@@ -29,8 +29,27 @@ const router = createRouter({
     routes,
 });
 
+// Generation tools used to live under /tool. They now live in the Studio
+// (/video) page; keep old links, screenshots and tests working by forwarding
+// them before the route renders.
+const LEGACY_STUDIO_TABS = [
+    "TextToImage",
+    "ImageToImage",
+    "TextToVideo",
+    "ImageToVideo",
+    "GeneralModel",
+    "GeneralComfyUI",
+];
+
 // watch router change
 router.beforeEach((to, from, next) => {
+    if (
+        to.path === "/tool" &&
+        LEGACY_STUDIO_TABS.includes(to.query.tab as string)
+    ) {
+        next({ path: "/video", query: { ...to.query } });
+        return;
+    }
     window.$mapi?.statistics?.tick("visit", {
         path: to.path,
     });

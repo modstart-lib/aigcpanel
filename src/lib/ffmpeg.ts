@@ -513,6 +513,40 @@ export const ffmpegCombineVideoAudio = async (video: string, audio: string) => {
     return output;
 };
 
+/**
+ * Copy the audio track of `sourceVideo` into `video` without re-encoding
+ * either stream. Used when the browser cannot encode AAC (webav's output
+ * format): the video is produced without audio, then the original track is
+ * muxed back in.
+ */
+export const ffmpegCopyAudioTrack = async (
+    video: string,
+    sourceVideo: string,
+) => {
+    await assertLocalFileExists(video);
+    await assertLocalFileExists(sourceVideo);
+    const output = await $mapi.file.temp("mp4");
+    await $mapi.app.spawnBinary("ffmpeg", [
+        "-i",
+        video,
+        "-i",
+        sourceVideo,
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0?",
+        "-c",
+        "copy",
+        "-shortest",
+        "-y",
+        output,
+    ]);
+    if (!(await $mapi.file.exists(output))) {
+        throw t("error.videoAudioSynthesisFailed");
+    }
+    return output;
+};
+
 export const ffmpegVideoToAudio = async (video: string) => {
     await assertLocalFileExists(video);
     const file = await $mapi.file.temp("mp3");

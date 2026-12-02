@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppsItemDialog from "../../pages/Apps/common/AppsItemDialog.vue";
+import AppsItemDialog from "../../apps/common/AppsItemDialog.vue";
 import { ref } from "vue";
 
 const props = defineProps<{

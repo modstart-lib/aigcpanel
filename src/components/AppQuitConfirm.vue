@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { TaskService } from "../service/TaskService";
-import { WorkflowLogService } from "../service/WorkflowService";
 import { useSettingStore } from "../store/modules/setting";
 
 const visible = ref(false);
@@ -21,12 +20,10 @@ let refreshTimer: any = null;
 
 const refreshCounts = async () => {
     try {
-        const [tasks, workflowCount] = await Promise.all([
-            TaskService.countUnfinished(),
-            WorkflowLogService.countRunning(),
-        ]);
+        // The community build has no workflow feature, so only user tasks count.
+        const tasks = await TaskService.countUnfinished();
         counts.value = {
-            running: tasks.running + workflowCount,
+            running: tasks.running,
             queued: tasks.queued,
             cloud: tasks.cloud,
         };

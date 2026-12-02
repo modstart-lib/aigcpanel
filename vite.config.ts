@@ -13,7 +13,32 @@ import electron from "vite-plugin-electron";
 import renderer from "vite-plugin-electron-renderer";
 import pkg from "./package.json";
 import { AppConfig } from "./src/config";
-import { loadDotEnv } from "./test/helpers/env";
+
+// Minimal .env loader. The published community build does not ship the test/
+// helpers, so the build config must not depend on them.
+const loadDotEnv = (file = path.resolve(process.cwd(), ".env")): number => {
+    if (!fs.existsSync(file)) return 0;
+    let count = 0;
+    for (const raw of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) continue;
+        const index = line.indexOf("=");
+        if (index <= 0) continue;
+        const key = line.slice(0, index).trim();
+        let value = line.slice(index + 1).trim();
+        if (
+            (value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'"))
+        ) {
+            value = value.slice(1, -1);
+        }
+        if (process.env[key] === undefined) {
+            process.env[key] = value;
+            count++;
+        }
+    }
+    return count;
+};
 
 const _require = createRequire(import.meta.url);
 const mdiIcons = _require("@iconify-json/mdi/icons.json");

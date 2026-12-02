@@ -74,6 +74,14 @@ const hasDeveloperIdCert = () => {
 if (platform === 'darwin' && (!process.env.AIGCPANEL_LOCAL_INSTALL || hasDeveloperIdCert())) {
   delete nativeConfig.mac.identity;
   nativeConfig.mac.type = 'distribution';
+
+  // Local install builds are never notarized or distributed, so they do not
+  // need a secure timestamp from Apple (which costs one network round trip per
+  // signed binary and takes 10+ minutes on a slow link). "none" makes
+  // @electron/osx-sign pass --timestamp=none, so signing stays local.
+  if (process.env.AIGCPANEL_LOCAL_INSTALL === '1') {
+    nativeConfig.mac.timestamp = 'none';
+  }
 }
 
 // ── Write output ──────────────────────────────────────────────────

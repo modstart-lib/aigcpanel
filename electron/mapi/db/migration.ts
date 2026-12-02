@@ -430,6 +430,17 @@ const versions = [
             );
         },
     },
+    {
+        version: 17,
+        up: async (db: DB) => {
+            // Batch generation groups tasks created by one submission so the
+            // UI can show a single row and cancel/download them together.
+            await db.execute(`ALTER TABLE data_task ADD COLUMN groupId TEXT`);
+            await db.execute(
+                `CREATE INDEX IF NOT EXISTS idx_data_task_group ON data_task (groupId)`,
+            );
+        },
+    },
 ];
 
 export default {

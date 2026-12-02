@@ -14,8 +14,8 @@ import {
     SoundAsrResultOptimizedPrompt,
     SoundGenerateTextFormItems,
     SoundGenerateTextPrompt,
-} from "./Video/components/config/prompt";
-import { SoundGenerateReplaceContent } from "./Video/components/config/replaceContent";
+} from "./Studio/Sound/components/config/prompt";
+import { SoundGenerateReplaceContent } from "./Studio/Sound/components/config/replaceContent";
 import { testActionSet, testActionUnset, testRegistry } from "../utils/test";
 
 let tabContentScroller: TabContentScroller | null = null;
