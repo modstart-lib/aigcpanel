@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { Message } from "@arco-design/web-vue";
 import { t } from "../../lang";
 import { Dialog } from "../../lib/dialog";
@@ -47,15 +47,32 @@ const doDelete = async () => {
     emit("update");
 };
 
-// 本地模型支持离线授权：已有授权时也可打开修改
-const canOfflineAuth = computed(() => {
-    const record = props.record;
-    return (
-        !!record.localPath &&
-        record.type !== EnumServerType.CLOUD &&
-        record.type !== EnumServerType.API
-    );
-});
+// 本地模型支持离线授权：已有授权时也可打开修改；
+// 免费模型、从未要求过授权的模型不显示入口（避免误认为免费模型也要授权）
+const canOfflineAuth = computed(() =>
+    serverStore.hasOfflineAuthEntry(props.record),
+);
+
+// 先读一次授权状态，入口随缓存刷新（保存/撤销后 bumpOfflineAuth 会清缓存）
+const loadOfflineAuth = () => {
+    if (!serverStore.isOfflineAuthModel(props.record)) {
+        return;
+    }
+    serverStore.ensureOfflineAuthToken(props.record).then();
+};
+onMounted(loadOfflineAuth);
+watch(
+    () => serverStore.offlineAuthVersion,
+    () => {
+        loadOfflineAuth();
+    },
+);
+watch(
+    () => props.record.key,
+    () => {
+        loadOfflineAuth();
+    },
+);
 
 const doOfflineAuth = async () => {
     const serverInfo = await serverStore.serverInfo(props.record);
@@ -79,6 +96,8 @@ const doOfflineAuth = async () => {
             return await $mapi.server.revokeOfflineAuth(serverInfo);
         },
         onRevoked: () => {
+            // 撤销后这个模型仍然需要授权：保留入口，方便重新输入授权码
+            serverStore.markOfflineAuthRequired(props.record).then();
             serverStore.bumpOfflineAuth();
         },
     });

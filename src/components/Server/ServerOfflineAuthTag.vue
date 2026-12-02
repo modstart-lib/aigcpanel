@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useServerStore } from "../../store/modules/server";
-import { EnumServerType, ServerRecord } from "../../types/Server";
+import { ServerRecord } from "../../types/Server";
 import { t } from "../../lang";
 
 const props = defineProps<{
@@ -9,7 +9,6 @@ const props = defineProps<{
 }>();
 
 const serverStore = useServerStore();
-const token = ref("");
 
 const decode = (value: string) => {
     const dot = value.indexOf(".");
@@ -25,6 +24,10 @@ const decode = (value: string) => {
     }
 };
 
+// 授权 token 由 store 缓存，和「更多」里的入口共用同一次读取
+const token = computed(
+    () => serverStore.offlineAuthTokens[props.record.key] || "",
+);
 const payload = computed(() => decode(token.value));
 const expireAt = computed(() => Number(payload.value?.expireAt || 0));
 const expired = computed(
@@ -55,24 +58,13 @@ const label = computed(() => {
     return t("model.offlineAuthExpire", { date: expireText.value });
 });
 
-const visible = computed(
-    () =>
-        !!props.record.localPath &&
-        props.record.type !== EnumServerType.CLOUD &&
-        props.record.type !== EnumServerType.API,
-);
+const visible = computed(() => serverStore.isOfflineAuthModel(props.record));
 
 const load = async () => {
     if (!visible.value) {
         return;
     }
-    try {
-        const info = await serverStore.serverInfo(props.record);
-        const res: any = await $mapi.server.offlineAuthToken(info);
-        token.value = (res && res.data && res.data.token) || "";
-    } catch (e) {
-        token.value = "";
-    }
+    await serverStore.ensureOfflineAuthToken(props.record);
 };
 
 onMounted(load);

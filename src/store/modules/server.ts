@@ -33,6 +33,10 @@ const taskStore = useTaskStore();
 const serverRuntime = ref<Map<string, ServerRuntime>>(new Map());
 // 权重按需下载：同一模型的在途下载 promise，多个入口复用同一个任务
 const prepareInflight = new Map<string, Promise<void>>();
+// 离线授权：同一模型的 token 读取在途请求，卡片标签与「更多」共用同一次读取
+const offlineAuthTokenInflight = new Map<string, Promise<string>>();
+// 「曾被要求离线授权」的模型 key 在 config 里的存储名（最多保留 200 条）
+const OFFLINE_AUTH_REQUIRED_KEYS_CONFIG = "offlineAuthRequiredKeys";
 // 权重按需下载：批量队列，保证「一次只下一个模型」（避免并发占满带宽）
 let prepareBatchChain: Promise<void> = Promise.resolve();
 const createServerStatus = (
@@ -165,6 +169,10 @@ const createEventChannel = (
                     
                     // 离线授权未激活：弹窗输入授权码，写入 auth.json 后继续启动
                     case "OfflineAuthRequired": {
+                        // 记下这个模型：之后即使取消弹窗，也能从卡片「更多」里找回入口
+                        serverStoreInstance
+                            .markOfflineAuthRequired(server)
+                            .then();
                         (async () => {
                             const serverInfo =
                                 await serverStoreInstance.serverInfo(server);
@@ -290,6 +298,10 @@ export const serverStore = defineStore("server", {
         records: [] as ServerRecord[],
         // 离线授权变更版本号：保存/撤销后 +1，模型卡片上的授权标签据此刷新
         offlineAuthVersion: 0,
+        // 离线授权 token 缓存（记录 key → token）：空字符串表示没有授权文件
+        offlineAuthTokens: {} as Record<string, string>,
+        // 曾被 launcher 要求过离线授权的模型 key（持久化，刷新后仍能找回入口）
+        offlineAuthRequiredKeys: [] as string[],
         // 启动时待用户确认的批量权重下载（null 表示无需确认）
         preparePrompt: null as null | {
             keys: string[];
@@ -303,12 +315,85 @@ export const serverStore = defineStore("server", {
     actions: {
         bumpOfflineAuth() {
             this.offlineAuthVersion += 1;
+            // 清空缓存：标签与「更多」据此重新读取 auth.json（保存/撤销后立即生效）
+            this.offlineAuthTokens = {};
+        },
+        // 只有本地模型可能有离线授权（云模型 / API 模型没有自己的 auth.json）
+        isOfflineAuthModel(record: ServerRecord) {
+            return (
+                !!record.localPath &&
+                record.type !== EnumServerType.CLOUD &&
+                record.type !== EnumServerType.API
+            );
+        },
+        // 读取并缓存模型的离线授权 token（同一模型并发调用共用一次读取）
+        async ensureOfflineAuthToken(record: ServerRecord) {
+            if (!this.isOfflineAuthModel(record)) {
+                return "";
+            }
+            if (record.key in this.offlineAuthTokens) {
+                return this.offlineAuthTokens[record.key];
+            }
+            const inflight = offlineAuthTokenInflight.get(record.key);
+            if (inflight) {
+                return await inflight;
+            }
+            const promise = (async () => {
+                let token = "";
+                try {
+                    const serverInfo = await this.serverInfo(record);
+                    const res: any =
+                        await $mapi.server.offlineAuthToken(serverInfo);
+                    token = (res && res.data && res.data.token) || "";
+                } catch (e) {
+                    token = "";
+                }
+                this.offlineAuthTokens[record.key] = token;
+                return token;
+            })();
+            offlineAuthTokenInflight.set(record.key, promise);
+            try {
+                return await promise;
+            } finally {
+                offlineAuthTokenInflight.delete(record.key);
+            }
+        },
+        // launcher 要求离线授权：记下这个模型，下次在「更多」里还能找到授权入口
+        async markOfflineAuthRequired(record: ServerRecord) {
+            if (this.offlineAuthRequiredKeys.includes(record.key)) {
+                return;
+            }
+            this.offlineAuthRequiredKeys = [
+                ...this.offlineAuthRequiredKeys,
+                record.key,
+            ].slice(-200);
+            await $mapi.config.set(
+                OFFLINE_AUTH_REQUIRED_KEYS_CONFIG,
+                this.offlineAuthRequiredKeys,
+            );
+        },
+        // 「更多」里是否显示授权入口：已授权，或曾被要求过授权（免费模型都不满足）
+        hasOfflineAuthEntry(record: ServerRecord) {
+            return (
+                this.isOfflineAuthModel(record) &&
+                (!!this.offlineAuthTokens[record.key] ||
+                    this.offlineAuthRequiredKeys.includes(record.key))
+            );
         },
         async waitReady() {
             await wait(() => this.isReady);
             
         },
         async init() {
+            // 曾被要求过离线授权的模型列表：刷新/重启后仍能在卡片上找回授权入口
+            const offlineAuthRequiredKeys = await $mapi.config.get(
+                OFFLINE_AUTH_REQUIRED_KEYS_CONFIG,
+                [],
+            );
+            if (Array.isArray(offlineAuthRequiredKeys)) {
+                this.offlineAuthRequiredKeys =
+                    offlineAuthRequiredKeys as string[];
+            }
             await $mapi.storage.get("server", "records", []).then((records) => {
                 records.forEach((record: ServerRecord) => {
                     // 兼容旧记录：functions 可能是 config.json 的对象格式
