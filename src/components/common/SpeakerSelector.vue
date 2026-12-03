@@ -2,7 +2,7 @@
     <div>
         <div
             @click="doShow"
-            class="leading-8 h-8 px-3 rounded-lg text-left cursor-pointer bg-gray-100 w-full truncate hover:bg-gray-200"
+            class="leading-8 h-8 px-3 rounded-lg text-left cursor-pointer bg-gray-100 dark:bg-white/5 w-full truncate hover:bg-gray-200"
         >
             {{ speakerTitle || $t("voice.selectTimbre") }}
         </div>
@@ -30,7 +30,9 @@
                     </a-input>
                 </div>
                 <div class="px-3 pb-2">
-                    <div class="inline-block bg-gray-100 rounded-lg px-1 pt-1">
+                    <div
+                        class="inline-block bg-gray-100 dark:bg-white/5 rounded-lg px-1 pt-1"
+                    >
                         <a-button
                             class="mb-1 mr-1"
                             :type="!filterLang ? 'primary' : undefined"

@@ -30,7 +30,7 @@ const stepsVisible = ref(false);
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader
             :title="t('app.videoMergeAudioTitle')"
             :desc="t('app.videoMergeAudioDesc')"

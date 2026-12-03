@@ -114,7 +114,10 @@ const doDevSettingTriggerClick = () => {
                     <div class="flex-grow">Gitee</div>
                 </a>
             </div>
-            <div v-if="devSettingVisible" class="bg-gray-100 p-3 rounded-lg">
+            <div
+                v-if="devSettingVisible"
+                class="bg-gray-100 dark:bg-white/5 p-3 rounded-lg"
+            >
                 <div class="flex mb-4 items-center">
                     <icon-code class="mr-2" />
                     {{ t("common.developerSettings") }}

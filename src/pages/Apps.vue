@@ -61,7 +61,7 @@ const dynamicComponent = computed(() => {
         class="pb-device-container bg-white dark:bg-gray-900 h-full relative select-none flex"
     >
         <div
-            class="w-52 flex-shrink-0 border-r border-solid border-gray-100 overflow-x-hidden overflow-y-auto"
+            class="w-52 flex-shrink-0 border-r border-solid border-gray-100 dark:border-gray-700 overflow-x-hidden overflow-y-auto"
         >
             <template v-for="group in groups" :key="group.title">
                 <div class="px-4 pt-4 pb-1 text-xs text-gray-400">
@@ -71,7 +71,7 @@ const dynamicComponent = computed(() => {
                     <div
                         v-for="s in group.apps"
                         :key="s.name"
-                        class="p-2 rounded-lg mb-1 cursor-pointer"
+                        class="px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
                         :class="
                             tab === s.name
                                 ? 'menu-item-active'

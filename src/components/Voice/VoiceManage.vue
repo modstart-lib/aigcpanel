@@ -142,7 +142,7 @@ const voiceTypeLabel = (record: VoiceRecord) => {
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader :title="$t(titleKey)" :desc="descKey ? $t(descKey) : ''" />
         <ListerTop
             :loading="loading"
@@ -162,42 +162,38 @@ const voiceTypeLabel = (record: VoiceRecord) => {
             <m-empty v-if="!records.length && !loading" />
             <m-loading v-else-if="!records.length && loading" page />
             <div v-for="r in records" :key="r.id">
-                <div class="rounded-xl shadow border p-4 mb-3 hover:shadow-lg">
-                    <div class="flex items-center mb-3">
-                        <div class="flex-grow w-0 mr-2">
-                            <div
-                                class="inline-flex max-w-full items-center bg-blue-100 rounded-full px-2 leading-8 h-8"
-                            >
-                                <div
-                                    class="truncate overflow-hidden flex-grow min-w-0"
-                                >
-                                    {{ r.title }}
-                                </div>
-                                <InputInlineEditor
-                                    :value="r.title"
-                                    :disabled="isPreviewBusy(r)"
-                                    @change="onChangeTitle(r, $event)"
-                                >
-                                    <a
-                                        class="ml-1 flex-shrink-0 whitespace-nowrap block"
-                                        :class="
-                                            isPreviewBusy(r)
-                                                ? 'text-gray-300 cursor-not-allowed'
-                                                : 'text-gray-400'
-                                        "
-                                        :title="
-                                            isPreviewBusy(r)
-                                                ? $t('voice.previewBusyHint')
-                                                : ''
-                                        "
-                                        href="javascript:;"
-                                    >
-                                        <icon-pen />
-                                    </a>
-                                </InputInlineEditor>
+                <div class="task-card mb-3">
+                    <div class="flex items-center gap-2 min-w-0 mb-2.5">
+                        <div
+                            class="flex-grow min-w-0 text-sm font-medium flex items-center"
+                        >
+                            <div class="truncate overflow-hidden min-w-0">
+                                {{ r.title }}
                             </div>
+                            <InputInlineEditor
+                                :value="r.title"
+                                :disabled="isPreviewBusy(r)"
+                                @change="onChangeTitle(r, $event)"
+                            >
+                                <a
+                                    class="ml-1 flex-shrink-0 whitespace-nowrap block"
+                                    :class="
+                                        isPreviewBusy(r)
+                                            ? 'text-gray-300 cursor-not-allowed'
+                                            : 'text-gray-400'
+                                    "
+                                    :title="
+                                        isPreviewBusy(r)
+                                            ? $t('voice.previewBusyHint')
+                                            : ''
+                                    "
+                                    href="javascript:;"
+                                >
+                                    <icon-pen />
+                                </a>
+                            </InputInlineEditor>
                         </div>
-                        <div>
+                        <div class="flex items-center flex-shrink-0">
                             <a-button
                                 class="mr-2"
                                 :disabled="isPreviewBusy(r)"
@@ -230,7 +226,7 @@ const voiceTypeLabel = (record: VoiceRecord) => {
                     </div>
                     <div class="flex items-center flex-wrap gap-1">
                         <div
-                            class="inline-flex items-center bg-gray-100 rounded-lg px-2 leading-6 h-6 text-xs"
+                            class="inline-flex items-center bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6 text-xs"
                         >
                             <i-mdi-account-voice
                                 class="w-4 h-4 inline-block align-middle mr-1"
@@ -239,7 +235,7 @@ const voiceTypeLabel = (record: VoiceRecord) => {
                         </div>
                         <div
                             v-if="r.content?.serverKey"
-                            class="inline-flex items-center bg-gray-100 rounded-lg px-2 leading-6 h-6 text-xs"
+                            class="inline-flex items-center bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6 text-xs"
                         >
                             <i-mdi-server-outline
                                 class="w-4 h-4 inline-block align-middle mr-1"
@@ -262,7 +258,7 @@ const voiceTypeLabel = (record: VoiceRecord) => {
                                 r.content?.type === 'tts' &&
                                 r.content?.param?.speaker
                             "
-                            class="inline-flex items-center bg-gray-100 rounded-lg px-2 leading-6 h-6 text-xs"
+                            class="inline-flex items-center bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6 text-xs"
                         >
                             <i-mdi-speaker
                                 class="w-4 h-4 inline-block align-middle mr-1"
@@ -274,7 +270,7 @@ const voiceTypeLabel = (record: VoiceRecord) => {
                                 r.content?.type === 'clone' &&
                                 r.content?.promptText
                             "
-                            class="inline-flex items-center bg-gray-100 rounded-lg px-2 leading-6 h-6 text-xs max-w-full min-w-0"
+                            class="inline-flex items-center bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6 text-xs max-w-full min-w-0"
                             :title="r.content.promptText"
                         >
                             <i-mdi-comment-text-outline

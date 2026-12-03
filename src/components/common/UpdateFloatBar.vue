@@ -37,7 +37,9 @@ const restart = async () => {
             </a-button>
         </div>
         <div v-if="store.isDownloading" class="mt-2">
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+            <div
+                class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/5"
+            >
                 <div
                     class="h-full rounded-full bg-green-500 transition-all duration-300"
                     :style="{ width: store.progressPercent + '%' }"

@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root, body {
+:root,
+body {
     --primary-1: 232, 243, 255;
     --primary-2: 189, 214, 247;
     --primary-3: 147, 184, 239;
@@ -22,31 +23,36 @@
     --page-nav-width: 4rem;
 
     //--color-primary: #5154E0; // 41	85	254
-    --color-primary: #265BD7;
+    --color-primary: #265bd7;
     // --color-primary-lighter: #6A6DFF;
-    --color-primary-lighter: lighten(#265BD7, 10%);
+    --color-primary-lighter: lighten(#265bd7, 10%);
     //--color-bg-page-nav: #2A3A5D;
-    --color-bg-page-nav: #FFFFFF;
+    --color-bg-page-nav: #ffffff;
     //--color-bg-page-nav-active: #5154E0;
-    --color-bg-page-nav-active: #E1EAFF;
+    --color-bg-page-nav-active: #e1eaff;
     //--color-text-page-nav: #FFFFFF;
     --color-text-page-nav: #000000;
     //--color-text-page-nav-active: #EEEEEE;
-    --color-text-page-nav-active: #265BD7;
+    --color-text-page-nav-active: #265bd7;
     //--color-border-page-nav: #2A3A5D;
-    --color-border-page-nav: #EEEEEE;
+    --color-border-page-nav: #eeeeee;
 
     // 二级菜单选中态（品牌浅蓝底 + 品牌蓝字）
-    --color-bg-menu-active: #E1EAFF;
-    --color-text-menu-active: #265BD7;
+    --color-bg-menu-active: #e1eaff;
+    --color-text-menu-active: #265bd7;
 
-    --color-background: #F8F8F8;
+    --color-background: #f8f8f8;
     --color-text: #111111;
-    --color-border: #E5E6EB;
+    --color-border: #e5e6eb;
+
+    // 卡片（轻卡片）令牌：单层极浅边界，无阴影
+    --color-bg-surface: #ffffff;
+    --color-border-surface: #edeef1;
+    --color-border-surface-hover: #d9dde4;
+    --color-border-surface-active: #c2d2f3;
 }
 
 body[data-theme="dark"] {
-
     --primary-1: 0, 13, 77;
     --primary-2: 5, 26, 111;
     --primary-3: 13, 44, 146;
@@ -58,15 +64,20 @@ body[data-theme="dark"] {
     --primary-9: 189, 214, 247;
     --primary-10: 232, 243, 255;
 
-    --color-background: #17171A;
-    --color-text: #CCCCCC;
+    --color-background: #17171a;
+    --color-text: #cccccc;
     --color-border: #484849;
-    --color-text-page-nav: #CCCCCC;
-    --color-bg-page-nav: #17171A;
+    --color-text-page-nav: #cccccc;
+    --color-bg-page-nav: #17171a;
     --color-bg-page-nav-active: #2d3443;
-    --color-text-page-nav-active: #9DBEFF;
+    --color-text-page-nav-active: #9dbeff;
     --color-bg-menu-active: #2d3443;
-    --color-text-menu-active: #9DBEFF;
+    --color-text-menu-active: #9dbeff;
+
+    --color-bg-surface: #1f2937;
+    --color-border-surface: #374151;
+    --color-border-surface-hover: #4b5563;
+    --color-border-surface-active: #3e5c97;
 }
 
 html {
@@ -81,7 +92,8 @@ body {
 
 @font-face {
     font-family: AlibabaPuHuiTi;
-    src: url('./assets/fonts/AlibabaPuHuiTi-3-55-Regular.ttf') format('truetype');
+    src: url("./assets/fonts/AlibabaPuHuiTi-3-55-Regular.ttf")
+        format("truetype");
 }
 
 /////////// layout start ///////////
@@ -91,9 +103,17 @@ body {
     width: 100vw;
 }
 
-.page-narrow-container {
-    max-width: 100rem;
-    margin: 0 auto;
+// 页面内容区：最大宽度 80rem(1280px)，水平居中；二级菜单侧栏在流内，不参与该宽度
+.page-content {
+    width: 100%;
+    max-width: 80rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+// 设置页：表单控件列宽度上限 45rem(720px)，窄窗口自动回落
+.setting-section {
+    max-width: 45rem;
 }
 
 .page-nav-item {
@@ -138,12 +158,12 @@ body {
     }
 
     &::-webkit-scrollbar-thumb {
-        background: #DDDDDD;
+        background: #dddddd;
         border-radius: 10px;
     }
 
     &::-webkit-scrollbar-thumb:hover {
-        background: #CCCCCC;
+        background: #cccccc;
     }
 }
 
@@ -186,8 +206,9 @@ body:not([data-theme="dark"]) {
     }
 
     .arco-input-wrapper .arco-input::placeholder,
+    .arco-select-view-input::placeholder,
     .arco-textarea::placeholder {
-        color: #6b7280;
+        color: #616b7a;
     }
 }
 
@@ -221,12 +242,65 @@ body:not([data-theme="dark"]) {
     border: 1px solid red;
 }
 
-/////////// global end ///////////
+// 轻卡片基座：单层极浅边界，不用阴影（表单卡 / 区块卡共用）
+.surface-card {
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-surface);
+    border-radius: 0.75rem;
+}
 
+// 可点选的轻卡片：hover 只加深描边（不位移、不放大阴影）
+.surface-card-hover {
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: var(--color-border-surface-hover);
+    }
+}
+
+// 任务卡：轻卡片基座 + 紧凑内边距；hover 只加深描边，不位移、不放大阴影
+.task-card {
+    .surface-card();
+
+    padding: 0.75rem 0.875rem;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: var(--color-border-surface-hover);
+    }
+
+    &.task-card-checked {
+        border-color: var(--color-border-surface-active);
+    }
+}
+
+// 卡内 Arco 标签默认是灰底块，看起来像可点按钮：
+// 改成「透明底 + 极浅描边」，有语义色的标签保留自己的文字色
+.task-card,
+.surface-card {
+    .arco-tag {
+        background-color: transparent;
+        border: 1px solid var(--color-border-surface);
+    }
+}
+
+// 暗色下 Tailwind 默认描边色（#e5e7eb）过亮，统一压到中性深灰；
+// 显式写了 border-* 颜色的元素仍以类为准。
+body[data-theme="dark"] {
+    *,
+    ::before,
+    ::after {
+        border-color: #2c2e35;
+    }
+}
+
+/////////// global end ///////////
 
 /////////// arco start ///////////
 // 弹窗由内容撑高，超出视口时滚动整个弹窗，并在首尾留出空白。
-.arco-modal-wrapper:not(:has(.arco-modal-fullscreen)):not(:has(.modal-independent-scroll)) {
+.arco-modal-wrapper:not(:has(.arco-modal-fullscreen)):not(
+        :has(.modal-independent-scroll)
+    ) {
     box-sizing: border-box;
     padding-bottom: 48px;
 
@@ -245,7 +319,12 @@ body:not([data-theme="dark"]) {
     }
 }
 
-.arco-btn, .arco-input-wrapper, .arco-textarea-wrapper, .arco-input-tag, .arco-radio-group-button, .arco-alert {
+.arco-btn,
+.arco-input-wrapper,
+.arco-textarea-wrapper,
+.arco-input-tag,
+.arco-radio-group-button,
+.arco-alert {
     border-radius: 0.5rem;
 }
 
@@ -292,7 +371,7 @@ body:not([data-theme="dark"]) {
 [data-theme="dark"] {
     .arco-radio-group-button {
         .arco-radio-button {
-            color: #CCC;
+            color: #ccc;
         }
     }
 }

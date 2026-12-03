@@ -331,189 +331,143 @@ onUnmounted(() => {
 
 <template>
     <div
-        class="pb-device-container bg-white dark:bg-gray-900 p-6 min-h-full relative select-none"
+        class="pb-device-container bg-white dark:bg-gray-900 min-h-full relative select-none"
     >
-        <PageHeader title="AI模型" />
-        <!-- 权重按需下载：待下载汇总（数量、合计体积、磁盘剩余）与「全部下载」 -->
-        <ServerPrepareBatchBar />
-        <a-alert
-            v-if="showLiveGuide"
-            class="mb-4"
-            :type="liveModel ? 'success' : 'info'"
-            show-icon
-        >
-            <template #title>
-                {{ $t("model.fromLiveTitle") }}
-            </template>
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="flex-grow min-w-0">
-                    {{
-                        liveModel
-                            ? $t("model.fromLiveReady", {
-                                  title: liveModel.title,
-                              })
-                            : $t("model.fromLiveDesc", {
-                                  capability: $t("avatar.smartLive"),
-                              })
-                    }}
-                </div>
+        <div class="page-content p-6">
+            <PageHeader title="AI模型" />
+            <!-- 权重按需下载：待下载汇总（数量、合计体积、磁盘剩余）与「全部下载」 -->
+            <ServerPrepareBatchBar />
+            <a-alert
+                v-if="showLiveGuide"
+                class="mb-4"
+                :type="liveModel ? 'success' : 'info'"
+                show-icon
+            >
+                <template #title>
+                    {{ $t("model.fromLiveTitle") }}
+                </template>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a-button type="primary" @click="addDialog?.show()">
-                        <template #icon>
-                            <icon-plus />
-                        </template>
-                        {{ $t("model.fromLiveImport") }}
-                    </a-button>
-                    <a-button @click="goBackToLive()">
-                        {{ $t("model.fromLiveBack") }}
-                    </a-button>
-                    <a-tooltip :content="$t('common.close')">
+                    <div class="flex-grow min-w-0">
+                        {{
+                            liveModel
+                                ? $t("model.fromLiveReady", {
+                                      title: liveModel.title,
+                                  })
+                                : $t("model.fromLiveDesc", {
+                                      capability: $t("avatar.smartLive"),
+                                  })
+                        }}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a-button type="primary" @click="addDialog?.show()">
+                            <template #icon>
+                                <icon-plus />
+                            </template>
+                            {{ $t("model.fromLiveImport") }}
+                        </a-button>
+                        <a-button @click="goBackToLive()">
+                            {{ $t("model.fromLiveBack") }}
+                        </a-button>
+                        <a-tooltip :content="$t('common.close')">
+                            <a-button
+                                type="text"
+                                :aria-label="$t('common.close')"
+                                @click="liveGuideDismissed = true"
+                            >
+                                <template #icon>
+                                    <icon-close />
+                                </template>
+                            </a-button>
+                        </a-tooltip>
+                    </div>
+                </div>
+            </a-alert>
+            <a-alert
+                v-if="showSelectorGuide"
+                class="mb-4 dark:[&_.arco-alert-content]:!text-gray-300 dark:[&_.arco-alert-title]:!text-gray-100"
+                :class="
+                    selectorModel
+                        ? 'dark:!bg-green-950/40'
+                        : 'dark:!bg-blue-950/40'
+                "
+                :type="selectorModel ? 'success' : 'info'"
+                show-icon
+            >
+                <template #title>
+                    <div class="flex items-start gap-2">
+                        <span class="min-w-0 flex-1 text-sm sm:text-base">{{
+                            selectorTitle
+                        }}</span>
+                        <a-tooltip :content="$t('common.close')">
+                            <a-button
+                                type="text"
+                                size="mini"
+                                :aria-label="$t('common.close')"
+                                class="-mt-1 flex-shrink-0"
+                                @click="selectorGuideDismissed = true"
+                            >
+                                <template #icon>
+                                    <icon-close />
+                                </template>
+                            </a-button>
+                        </a-tooltip>
+                    </div>
+                </template>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex-grow min-w-0">
+                        {{ selectorDesc }}
+                    </div>
+                    <div
+                        class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center"
+                    >
                         <a-button
-                            type="text"
-                            :aria-label="$t('common.close')"
-                            @click="liveGuideDismissed = true"
+                            :type="selectorModel ? 'secondary' : 'primary'"
+                            class="w-full sm:w-auto"
+                            @click="addDialog?.show()"
                         >
                             <template #icon>
-                                <icon-close />
+                                <icon-plus />
                             </template>
+                            {{ $t("model.fromSelectorImport") }}
                         </a-button>
-                    </a-tooltip>
-                </div>
-            </div>
-        </a-alert>
-        <a-alert
-            v-if="showSelectorGuide"
-            class="mb-4 dark:[&_.arco-alert-content]:!text-gray-300 dark:[&_.arco-alert-title]:!text-gray-100"
-            :class="
-                selectorModel ? 'dark:!bg-green-950/40' : 'dark:!bg-blue-950/40'
-            "
-            :type="selectorModel ? 'success' : 'info'"
-            show-icon
-        >
-            <template #title>
-                <div class="flex items-start gap-2">
-                    <span class="min-w-0 flex-1 text-sm sm:text-base">{{
-                        selectorTitle
-                    }}</span>
-                    <a-tooltip :content="$t('common.close')">
+                        <a-button
+                            :type="selectorModel ? 'primary' : 'outline'"
+                            class="w-full sm:w-auto"
+                            @click="goBackFromSelector()"
+                        >
+                            {{ $t("model.fromSelectorBack") }}
+                        </a-button>
                         <a-button
                             type="text"
-                            size="mini"
-                            :aria-label="$t('common.close')"
-                            class="-mt-1 flex-shrink-0"
-                            @click="selectorGuideDismissed = true"
+                            class="col-span-2 w-full justify-start sm:col-span-1 sm:w-auto"
+                            @click="openMarket()"
                         >
                             <template #icon>
-                                <icon-close />
+                                <icon-cloud />
                             </template>
+                            {{ $t("model.fromSelectorMarket") }}
                         </a-button>
-                    </a-tooltip>
+                    </div>
                 </div>
-            </template>
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="flex-grow min-w-0">
-                    {{ selectorDesc }}
-                </div>
-                <div
-                    class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center"
-                >
+            </a-alert>
+            <ListerTop
+                :total="serverStore.records.length"
+                :hint="showSelectorGuide ? $t('model.listAllModelsHint') : ''"
+                @refresh="doRefresh"
+            >
+                <template #actions>
                     <a-button
-                        :type="selectorModel ? 'secondary' : 'primary'"
-                        class="w-full sm:w-auto"
+                        v-if="serverStore.records.length > 0"
                         @click="addDialog?.show()"
                     >
                         <template #icon>
                             <icon-plus />
                         </template>
-                        {{ $t("model.fromSelectorImport") }}
-                    </a-button>
-                    <a-button
-                        :type="selectorModel ? 'primary' : 'outline'"
-                        class="w-full sm:w-auto"
-                        @click="goBackFromSelector()"
-                    >
-                        {{ $t("model.fromSelectorBack") }}
-                    </a-button>
-                    <a-button
-                        type="text"
-                        class="col-span-2 w-full justify-start sm:col-span-1 sm:w-auto"
-                        @click="openMarket()"
-                    >
-                        <template #icon>
-                            <icon-cloud />
-                        </template>
-                        {{ $t("model.fromSelectorMarket") }}
-                    </a-button>
-                </div>
-            </div>
-        </a-alert>
-        <ListerTop
-            :total="serverStore.records.length"
-            :hint="showSelectorGuide ? $t('model.listAllModelsHint') : ''"
-            @refresh="doRefresh"
-        >
-            <template #actions>
-                <a-button
-                    v-if="serverStore.records.length > 0"
-                    @click="addDialog?.show()"
-                >
-                    <template #icon>
-                        <icon-plus />
-                    </template>
-                    {{ $t("model.addLocal") }}
-                </a-button>
-                
-                <a-dropdown trigger="click">
-                    <a-button>
-                        <template #icon>
-                            <icon-apps />
-                        </template>
-                        {{ $t("model.otherModel") }}
-                    </a-button>
-                    <template #content>
-                        <a-doption @click="remoteAddDialog?.show()">
-                            <template #icon>
-                                <icon-cloud />
-                            </template>
-                            {{ $t("model.remoteModel") }}
-                        </a-doption>
-                        
-                    </template>
-                </a-dropdown>
-                <a-button @click="modelSettingDialog?.show()">
-                    <template #icon>
-                        <icon-command />
-                    </template>
-                    {{ $t("setting.llm") }}
-                </a-button>
-            </template>
-        </ListerTop>
-        <div>
-            <div v-if="!serverStore.records.length" class="py-20">
-                <div class="text-center">
-                    <img
-                        class="h-32 m-auto opacity-50"
-                        src="./../assets/image/server-empty.svg"
-                    />
-                </div>
-                <div class="mt-5 text-center text-gray-400">
-                    <div>
-                        {{
-                            fromLive
-                                ? $t("model.fromLiveEmptyTitle")
-                                : $t("empty.noModelAdd")
-                        }}
-                    </div>
-                </div>
-                <div class="mt-5 text-center">
-                    <a-button class="ml-1" @click="addDialog?.show()">
-                        <template #icon>
-                            <icon-plus />
-                        </template>
                         {{ $t("model.addLocal") }}
                     </a-button>
+                    
                     <a-dropdown trigger="click">
-                        <a-button class="ml-1">
+                        <a-button>
                             <template #icon>
                                 <icon-apps />
                             </template>
@@ -521,163 +475,224 @@ onUnmounted(() => {
                         </a-button>
                         <template #content>
                             <a-doption @click="remoteAddDialog?.show()">
+                                <template #icon>
+                                    <icon-cloud />
+                                </template>
                                 {{ $t("model.remoteModel") }}
                             </a-doption>
                             
                         </template>
                     </a-dropdown>
-                    <a-button class="mx-1" @click="helpShow = true">
+                    <a-button @click="modelSettingDialog?.show()">
                         <template #icon>
-                            <icon-book class="mr-1" />
+                            <icon-command />
                         </template>
-                        {{ $t("help.howToAddModel") }}
+                        {{ $t("setting.llm") }}
                     </a-button>
-                </div>
-                <div v-if="helpShow" class="pt-5 text-center">
-                    <div
-                        class="inline-block bg-gray-100 text-left rounded-lg p-6 leading-8"
-                    >
+                </template>
+            </ListerTop>
+            <div>
+                <div v-if="!serverStore.records.length" class="py-20">
+                    <div class="text-center">
+                        <img
+                            class="h-32 m-auto opacity-50"
+                            src="./../assets/image/server-empty.svg"
+                        />
+                    </div>
+                    <div class="mt-5 text-center text-gray-400">
                         <div>
-                            ①
-                            <a
-                                href="javascript:;"
-                                class="text-link"
-                                @click="openMarket()"
-                            >
-                                {{ $t("model.marketTip") }}
-                            </a>
+                            {{
+                                fromLive
+                                    ? $t("model.fromLiveEmptyTitle")
+                                    : $t("empty.noModelAdd")
+                            }}
                         </div>
-                        <div>② {{ $t("model.unzipTip") }}</div>
-                        <div class="pt-3">
-                            {{ $t("msg.moreContent") }}
-                            <a
-                                href="javascript:;"
-                                class="text-link"
-                                @click="doHelp"
-                            >
-                                <icon-book />
-                                {{ $t("common.onlineDocs") }}
-                            </a>
+                    </div>
+                    <div class="mt-5 text-center">
+                        <a-button class="ml-1" @click="addDialog?.show()">
+                            <template #icon>
+                                <icon-plus />
+                            </template>
+                            {{ $t("model.addLocal") }}
+                        </a-button>
+                        <a-dropdown trigger="click">
+                            <a-button class="ml-1">
+                                <template #icon>
+                                    <icon-apps />
+                                </template>
+                                {{ $t("model.otherModel") }}
+                            </a-button>
+                            <template #content>
+                                <a-doption @click="remoteAddDialog?.show()">
+                                    {{ $t("model.remoteModel") }}
+                                </a-doption>
+                                
+                            </template>
+                        </a-dropdown>
+                        <a-button class="mx-1" @click="helpShow = true">
+                            <template #icon>
+                                <icon-book class="mr-1" />
+                            </template>
+                            {{ $t("help.howToAddModel") }}
+                        </a-button>
+                    </div>
+                    <div v-if="helpShow" class="pt-5 text-center">
+                        <div
+                            class="inline-block bg-gray-100 dark:bg-white/5 text-left rounded-lg p-6 leading-8"
+                        >
+                            <div>
+                                ①
+                                <a
+                                    href="javascript:;"
+                                    class="text-link"
+                                    @click="openMarket()"
+                                >
+                                    {{ $t("model.marketTip") }}
+                                </a>
+                            </div>
+                            <div>② {{ $t("model.unzipTip") }}</div>
+                            <div class="pt-3">
+                                {{ $t("msg.moreContent") }}
+                                <a
+                                    href="javascript:;"
+                                    class="text-link"
+                                    @click="doHelp"
+                                >
+                                    <icon-book />
+                                    {{ $t("common.onlineDocs") }}
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div v-else class="flex flex-wrap -mx-2">
-                <div
-                    v-for="record in serverStore.records"
-                    :key="record.key"
-                    class="w-full lg:w-1/2 2xl:w-1/3 p-2 mb-1"
-                >
-                    <div class="rounded-xl shadow border p-4">
-                        <div class="flex items-center">
-                            <div class="flex-grow">
-                                <div class="inline-block mr-4">
-                                    <a-tooltip
-                                        :content="
-                                            typeName(record.type as string)
-                                        "
-                                        mini
-                                    >
-                                        <div class="inline-block">
-                                            <icon-cloud
-                                                v-if="
-                                                    record.type ===
-                                                    EnumServerType.REMOTE
-                                                "
-                                                class="text-lg"
-                                            ></icon-cloud>
-                                            <icon-apps
-                                                v-else-if="
-                                                    record.config?.type ===
-                                                    'comfyui'
-                                                "
-                                                class="text-lg text-blue-600"
-                                            ></icon-apps>
-                                            <i-mdi-folder-outline v-else />
-                                        </div>
-                                    </a-tooltip>
-                                </div>
-                                <div class="inline-block mr-4">
-                                    {{ record.title }}
-                                    <div
-                                        v-if="
-                                            record.type !== EnumServerType.CLOUD
-                                        "
-                                        class="inline-block rounded-3xl bg-gray-100 px-3"
-                                    >
-                                        v{{ record.version }}
-                                    </div>
-                                    <ServerOfflineAuthTag :record="record" />
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-1">
-                                <a-tooltip
-                                    v-if="record.config?.mode?.type === 'watch'"
-                                    :content="$t('model.accelerationOn')"
-                                >
-                                    <icon-thunderbolt />
-                                </a-tooltip>
-                                <ServerStatus
-                                    :status="record.status"
-                                    :auto-start="record.autoStart!"
-                                    :runtime="record.runtime"
-                                />
-                            </div>
-                        </div>
-                        <div class="h-12 pt-4">
-                            <div
-                                class="text-gray-400 text-sm overflow-hidden whitespace-nowrap text-ellipsis"
-                            >
-                                <a-tag
-                                    v-for="label in functionToLabels(
-                                        record.functions,
-                                    )"
-                                    :key="label"
-                                    class="mr-1 rounded-lg"
-                                >
-                                    {{ label }}
-                                </a-tag>
-                            </div>
-                        </div>
-                        <div class="pt-4 flex items-center">
-                            <div class="flex-grow flex items-center min-w-0">
-                                <!-- 普通模型：启动/停止按钮保持原位置（最左） -->
-                                <ServerActionStartStop
-                                    v-if="
-                                        !record.config?.prepare &&
-                                        !record.autoStart &&
-                                        (record.type ===
-                                            EnumServerType.LOCAL_DIR ||
-                                            record.config?.type === 'comfyui')
-                                    "
-                                    :record="record"
-                                />
-                                <ServerActionComfyUIView :record="record" />
-                                <ServerActionLog :record="record" />
-                                <ServerActionInfo :record="record" />
-                                <!-- 权重按需下载：状态描述在左，下载/暂停/重试按钮紧随其右 -->
-                                <ServerPrepareStatus :record="record" />
-                                <ServerActionStartStop
-                                    v-if="
-                                        !!record.config?.prepare &&
-                                        record.runtime?.prepareReady === false
-                                    "
-                                    :record="record"
-                                />
-                                <ServerActionSetting
-                                    v-if="
-                                        record.settings &&
-                                        Object.keys(record.settings).length > 0
-                                    "
-                                    :record="record"
-                                />
-                            </div>
+                <div v-else class="flex flex-wrap -mx-2">
+                    <div
+                        v-for="record in serverStore.records"
+                        :key="record.key"
+                        class="w-full lg:w-1/2 2xl:w-1/3 p-2 mb-1"
+                    >
+                        <div class="surface-card p-4">
                             <div class="flex items-center">
-                                <ServerStartTime :record="record" />
-                                <ServerActionMore
-                                    :record="record"
-                                    @update="doRefresh"
-                                />
+                                <div class="flex-grow">
+                                    <div class="inline-block mr-4">
+                                        <a-tooltip
+                                            :content="
+                                                typeName(record.type as string)
+                                            "
+                                            mini
+                                        >
+                                            <div class="inline-block">
+                                                <icon-cloud
+                                                    v-if="
+                                                        record.type ===
+                                                        EnumServerType.REMOTE
+                                                    "
+                                                    class="text-lg"
+                                                ></icon-cloud>
+                                                <icon-apps
+                                                    v-else-if="
+                                                        record.config?.type ===
+                                                        'comfyui'
+                                                    "
+                                                    class="text-lg text-blue-600"
+                                                ></icon-apps>
+                                                <i-mdi-folder-outline v-else />
+                                            </div>
+                                        </a-tooltip>
+                                    </div>
+                                    <div class="inline-block mr-4">
+                                        {{ record.title }}
+                                        <div
+                                            v-if="
+                                                record.type !==
+                                                EnumServerType.CLOUD
+                                            "
+                                            class="inline-block rounded-3xl bg-gray-100 dark:bg-white/5 px-3"
+                                        >
+                                            v{{ record.version }}
+                                        </div>
+                                        <ServerOfflineAuthTag
+                                            :record="record"
+                                        />
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <a-tooltip
+                                        v-if="
+                                            record.config?.mode?.type ===
+                                            'watch'
+                                        "
+                                        :content="$t('model.accelerationOn')"
+                                    >
+                                        <icon-thunderbolt />
+                                    </a-tooltip>
+                                    <ServerStatus
+                                        :status="record.status"
+                                        :auto-start="record.autoStart!"
+                                        :runtime="record.runtime"
+                                    />
+                                </div>
+                            </div>
+                            <div class="h-12 pt-4">
+                                <div
+                                    class="text-gray-400 text-sm overflow-hidden whitespace-nowrap text-ellipsis"
+                                >
+                                    <a-tag
+                                        v-for="label in functionToLabels(
+                                            record.functions,
+                                        )"
+                                        :key="label"
+                                        class="mr-1 rounded-lg"
+                                    >
+                                        {{ label }}
+                                    </a-tag>
+                                </div>
+                            </div>
+                            <div class="pt-4 flex items-center">
+                                <div
+                                    class="flex-grow flex items-center min-w-0"
+                                >
+                                    <!-- 普通模型：启动/停止按钮保持原位置（最左） -->
+                                    <ServerActionStartStop
+                                        v-if="
+                                            !record.config?.prepare &&
+                                            !record.autoStart &&
+                                            (record.type ===
+                                                EnumServerType.LOCAL_DIR ||
+                                                record.config?.type ===
+                                                    'comfyui')
+                                        "
+                                        :record="record"
+                                    />
+                                    <ServerActionComfyUIView :record="record" />
+                                    <ServerActionLog :record="record" />
+                                    <ServerActionInfo :record="record" />
+                                    <!-- 权重按需下载：状态描述在左，下载/暂停/重试按钮紧随其右 -->
+                                    <ServerPrepareStatus :record="record" />
+                                    <ServerActionStartStop
+                                        v-if="
+                                            !!record.config?.prepare &&
+                                            record.runtime?.prepareReady ===
+                                                false
+                                        "
+                                        :record="record"
+                                    />
+                                    <ServerActionSetting
+                                        v-if="
+                                            record.settings &&
+                                            Object.keys(record.settings)
+                                                .length > 0
+                                        "
+                                        :record="record"
+                                    />
+                                </div>
+                                <div class="flex items-center">
+                                    <ServerStartTime :record="record" />
+                                    <ServerActionMore
+                                        :record="record"
+                                        @update="doRefresh"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>

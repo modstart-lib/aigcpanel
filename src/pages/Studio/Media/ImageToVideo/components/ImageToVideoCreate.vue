@@ -73,7 +73,7 @@ const doSubmit = async () => {
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <ImageToVideoForm ref="imageToVideoForm">
             <div class="w-full flex flex-col gap-2">
                 <div class="flex items-start w-full">

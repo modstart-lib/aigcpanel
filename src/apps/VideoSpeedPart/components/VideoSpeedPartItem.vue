@@ -5,9 +5,6 @@ import TaskContinueAction from "../../../components/Server/TaskContinueAction.vu
 import TaskRetryAction from "../../../components/Server/TaskRetryAction.vue";
 import TaskDeleteAction from "../../../components/Server/TaskDeleteAction.vue";
 import TaskDownloadAction from "../../../components/Server/TaskDownloadAction.vue";
-import TaskDuration from "../../../components/Server/TaskDuration.vue";
-import TaskTitleField from "../../../components/Server/TaskTitleField.vue";
-import TaskBizStatus from "../../../components/common/TaskBizStatus.vue";
 import TaskJobResultStepView from "../../../components/common/TaskJobResultStepView.vue";
 import { TimeUtil } from "../../../lib/util";
 import VideoEditorTimeRangeListSelectorDialog, {
@@ -21,6 +18,8 @@ import {
     VideoSpeedPartModelConfigType,
 } from "../type";
 import VideoPreviewBox from "../../../components/common/VideoPreviewBox.vue";
+import TaskCard from "../../../components/common/TaskCard.vue";
+import TaskCardRow from "../../../components/common/TaskCardRow.vue";
 
 const taskStore = useTaskStore();
 const props = defineProps<{
@@ -53,124 +52,76 @@ const onSave = async (times: VideoEditorTimeRangeRecord[]) => {
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4 mb-4 hover:shadow-lg">
-        <div class="flex items-center gap-1">
-            <div
-                class="inline-flex items-start bg-blue-100 rounded-full px-2 leading-8 h-8 mr-2"
-            >
-                <div v-if="!dialog" class="mr-2 h-8 pt-0.5">
-                    <a-checkbox v-model="record['_check']" />
+    <TaskCard class="mb-3" :record="record" :dialog="dialog">
+        <TaskCardRow>
+            <template #label>{{ $t("common.parseVideo") }}</template>
+            <TaskJobResultStepView :record="record" step="Prepare">
+                <div class="flex flex-wrap gap-1">
+                    <VideoInfo :data="record.jobResult?.Prepare" />
                 </div>
-                <div class="">
-                    <TaskTitleField
-                        :record="record"
-                        :disabled="dialog"
-                        @title-click="record['_check'] = !record['_check']"
-                        @update="(v) => (record.title = v)"
-                    />
-                </div>
-            </div>
-            <div class="flex-grow"></div>
-            <TaskDuration :start="record.startTime" :end="record.endTime" />
-            <TaskBizStatus
-                :status="record.status"
-                :status-msg="record.statusMsg"
-            />
-        </div>
-        <div class="mt-3 flex">
-            <div class="w-24 flex-shrink-0">
-                <div class="inline-block text-center">
-                    <icon-sound />
-                    {{ $t("common.parseVideo") }}
-                </div>
-            </div>
-            <div class="flex-grow pt-1">
-                <TaskJobResultStepView :record="record" step="Prepare">
-                    <div class="flex flex-wrap gap-1">
-                        <VideoInfo :data="record.jobResult?.Prepare" />
-                    </div>
-                </TaskJobResultStepView>
-            </div>
-        </div>
-        <div class="mt-3 flex">
-            <div class="w-24 flex-shrink-0">
-                <div class="inline-block text-center">
-                    <icon-tag />
-                    {{ $t("common.speedMark") }}
-                </div>
-            </div>
-            <div class="flex-grow pt-1">
-                <TaskJobResultStepView :record="record" step="Config">
-                    <div
-                        class="mb-1"
-                        v-if="record.jobResult?.Config?.times?.length"
-                    >
-                        <div class="bg-gray-100 rounded-lg p-2">
-                            <div
-                                v-for="(time, index) in record.jobResult?.Config
-                                    ?.times"
-                                :key="index"
-                                class="mb-1 flex last:mb-0"
-                            >
-                                <div class="w-48 font-mono text-xs">
-                                    {{ TimeUtil.msToTime(time.startMs) }} -
-                                    {{ TimeUtil.msToTime(time.endMs) }}
-                                </div>
+            </TaskJobResultStepView>
+        </TaskCardRow>
+        <TaskCardRow>
+            <template #label>{{ $t("common.speedMark") }}</template>
+            <TaskJobResultStepView :record="record" step="Config">
+                <div
+                    class="mb-1"
+                    v-if="record.jobResult?.Config?.times?.length"
+                >
+                    <div class="bg-gray-100 dark:bg-white/5 rounded-lg p-2">
+                        <div
+                            v-for="(time, index) in record.jobResult?.Config
+                                ?.times"
+                            :key="index"
+                            class="mb-1 flex last:mb-0"
+                        >
+                            <div class="w-48 font-mono text-xs">
+                                {{ TimeUtil.msToTime(time.startMs) }} -
+                                {{ TimeUtil.msToTime(time.endMs) }}
                             </div>
                         </div>
                     </div>
-                    <template #successPending>
-                        <div class="mb-1">
-                            <a-button
-                                type="primary"
-                                @click="
-                                    videoEditorTimeRangeListSelectorDialog?.show(
-                                        record.modelConfig?.video!,
-                                        record.jobResult?.Config?.times || [],
-                                    )
-                                "
-                            >
-                                <template #icon>
-                                    <icon-check-circle />
-                                </template>
-                                {{ $t("common.setSpeedTimeRange") }}
-                            </a-button>
-                        </div>
-                    </template>
-                </TaskJobResultStepView>
-            </div>
-        </div>
-        <div class="mt-3 flex">
-            <div class="w-24 flex-shrink-0">
-                <div class="inline-block text-center">
-                    <icon-video-camera />
-                    {{ $t("common.videoSynthesis") }}
                 </div>
-            </div>
+                <template #successPending>
+                    <div class="mb-1">
+                        <a-button
+                            type="primary"
+                            @click="
+                                videoEditorTimeRangeListSelectorDialog?.show(
+                                    record.modelConfig?.video!,
+                                    record.jobResult?.Config?.times || [],
+                                )
+                            "
+                        >
+                            <template #icon>
+                                <icon-check-circle />
+                            </template>
+                            {{ $t("common.setSpeedTimeRange") }}
+                        </a-button>
+                    </div>
+                </template>
+            </TaskJobResultStepView>
+        </TaskCardRow>
+        <TaskCardRow>
+            <template #label>{{ $t("common.videoSynthesis") }}</template>
             <TaskJobResultStepView :record="record" step="Render">
                 <div>
                     <VideoPreviewBox :url="record.jobResult?.Render.file!" />
                 </div>
             </TaskJobResultStepView>
-        </div>
-        <div class="pt-4 flex items-center">
-            <div class="text-gray-400 text-xs mr-2">#{{ record.id }}</div>
-            <div class="text-gray-400 flex-grow">
-                <timeago :datetime="record['createdAt'] * 1000" />
-            </div>
-            <div class="">
-                <TaskDownloadAction :record="record" />
-                <TaskDeleteAction
-                    v-if="!dialog"
-                    :record="record"
-                    @update="onRefresh"
-                />
-                <TaskContinueAction :record="record" @update="onRefresh" />
-                <TaskRetryAction :record="record" @update="onRefresh" />
-                <TaskCancelAction :record="record" />
-            </div>
-        </div>
-    </div>
+        </TaskCardRow>
+        <template #actions>
+            <TaskDownloadAction :record="record" />
+            <TaskDeleteAction
+                v-if="!dialog"
+                :record="record"
+                @update="onRefresh"
+            />
+            <TaskContinueAction :record="record" @update="onRefresh" />
+            <TaskRetryAction :record="record" @update="onRefresh" />
+            <TaskCancelAction :record="record" />
+        </template>
+    </TaskCard>
     <VideoEditorTimeRangeListSelectorDialog
         ref="videoEditorTimeRangeListSelectorDialog"
         :save-title="$t('common.saveAndContinue')"

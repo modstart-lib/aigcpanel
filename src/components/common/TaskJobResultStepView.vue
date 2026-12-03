@@ -30,9 +30,11 @@ const stepData = computed(() => {
             stepData.status === 'running' &&
             record.status === 'running'
         "
-        class="w-full bg-gray-100 rounded-lg"
+        class="w-full"
     >
-        <div class="text-gray-400 text-xs p-2">
+        <div
+            class="text-amber-600 dark:text-amber-400 text-xs flex items-center gap-1"
+        >
             <icon-refresh spin />
             {{ $t("task.processing") }}
         </div>
@@ -45,9 +47,9 @@ const stepData = computed(() => {
             stepData.status === 'running' &&
             record.status === 'fail'
         "
-        class="w-full bg-gray-100 rounded-lg"
+        class="w-full"
     >
-        <div class="text-red-400 text-xs p-2">
+        <div class="text-red-500 text-xs">
             <icon-info-circle />
             {{ $t("error.processError") }}
             <div
@@ -58,11 +60,8 @@ const stepData = computed(() => {
             </div>
         </div>
     </div>
-    <div
-        v-else-if="stepData && stepData.status === 'fail'"
-        class="w-full bg-gray-100 rounded-lg"
-    >
-        <div class="text-red-400 text-xs p-2">
+    <div v-else-if="stepData && stepData.status === 'fail'" class="w-full">
+        <div class="text-red-500 text-xs">
             <icon-info-circle />
             {{ $t("error.processError") }}
             <div
@@ -73,8 +72,8 @@ const stepData = computed(() => {
             </div>
         </div>
     </div>
-    <div v-else class="w-full bg-gray-100 rounded-lg">
-        <div class="text-gray-400 text-xs p-2">
+    <div v-else class="w-full">
+        <div class="text-gray-400 text-xs flex items-center gap-1">
             <icon-info-circle />
             {{ $t("status.unprocessed") }}
         </div>

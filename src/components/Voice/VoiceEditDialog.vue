@@ -511,7 +511,7 @@ const emit = defineEmits({
                         {{ $t("voice.timbreDesc") }}
                     </div>
                     <div
-                        class="bg-gray-100 mt-2 p-3 rounded-lg leading-6 text-xs"
+                        class="bg-gray-100 dark:bg-white/5 mt-2 p-3 rounded-lg leading-6 text-xs"
                     >
                         <template v-if="formData.type === 'clone'">
                             <div>{{ $t("guide.audioReq1") }}</div>

@@ -35,7 +35,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-gray-100 text-sm rounded-full px-2 leading-8">
+    <div
+        v-if="duration"
+        class="text-xs text-gray-400 tabular-nums flex-shrink-0"
+    >
         {{ duration }}
     </div>
 </template>

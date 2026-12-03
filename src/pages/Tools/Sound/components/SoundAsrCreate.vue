@@ -103,7 +103,7 @@ const isSubmitting = ref(false);
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <SoundAsrForm ref="soundAsrForm">
             <div class="flex items-start">
                 <div class="mr-1 pt-1">

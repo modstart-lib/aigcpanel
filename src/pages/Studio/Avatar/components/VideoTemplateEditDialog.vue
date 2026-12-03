@@ -264,7 +264,7 @@ const emit = defineEmits({
                                 </div>
                                 <div class="mb-3" v-if="!formData.video">
                                     <div
-                                        class="h-52 bg-gray-100 border rounded-lg flex items-center text-center cursor-pointer"
+                                        class="h-52 bg-gray-100 dark:bg-white/5 border rounded-lg flex items-center text-center cursor-pointer"
                                         @click="doSelectFile"
                                     >
                                         <div class="mx-auto">
@@ -366,7 +366,7 @@ const emit = defineEmits({
                         }}
                     </div>
                     <div
-                        class="bg-gray-100 mt-2 p-3 rounded-lg leading-6 text-xs"
+                        class="bg-gray-100 dark:bg-white/5 mt-2 p-3 rounded-lg leading-6 text-xs"
                     >
                         <template v-if="mediaType === 'image'">
                             <div>{{ $t("guide.imageReq1") }}</div>

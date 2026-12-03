@@ -7,6 +7,7 @@ import SpeakerSelector from "./SpeakerSelector.vue";
 import SoundPromptSelector from "../../pages/Studio/Sound/components/SoundPromptSelector.vue";
 import FileSelector from "./FileSelector.vue";
 import AudioSelector from "./AudioSelector.vue";
+import { pickSavedParamValue } from "../../lib/paramValue";
 import IconShuffle from "~icons/mdi/shuffle";
 import IconCog from "~icons/mdi/cog";
 
@@ -195,7 +196,8 @@ const getValue = () => {
 
 const setValue = (value) => {
     formData.value.forEach((item) => {
-        item.value = value[item.name] || item.defaultValue;
+        // false / 0 / "" 都是有效取值，只有字段未提供时才回退默认值
+        item.value = pickSavedParamValue(value, item.name, item.defaultValue);
     });
 };
 

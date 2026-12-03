@@ -145,7 +145,7 @@ const onExport = async (url: string, name?: string) => {
                     <!-- 文本类型（text）：文字展示 + 复制 -->
                     <template v-if="item.type === 'text'">
                         <div
-                            class="bg-gray-100 rounded-lg p-2 flex-grow min-w-40"
+                            class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 flex-grow min-w-40"
                         >
                             <TextTruncateView :text="item.values.join('\n')" />
                         </div>
@@ -262,12 +262,15 @@ const onExport = async (url: string, name?: string) => {
 
         <!-- 模式 2 附加：文本类结果（text / records） -->
         <template v-if="!defItems">
-            <div v-if="fallback.text" class="bg-gray-100 rounded-lg p-2 mt-2">
+            <div
+                v-if="fallback.text"
+                class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 mt-2"
+            >
                 <TextTruncateView :text="fallback.text" />
             </div>
             <div
                 v-if="fallback.records && fallback.records.length > 0"
-                class="bg-gray-100 rounded-lg p-2 mt-2 text-sm"
+                class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 mt-2 text-sm"
             >
                 <div
                     v-for="(rec, i) in fallback.records"

@@ -35,7 +35,7 @@ const onTitleClick = () => {
 <template>
     <div class="flex items-center">
         <div
-            class="truncate flex-grow min-w-0 max-w-96 cursor-pointer"
+            class="truncate min-w-0 max-w-full cursor-pointer"
             @click="onTitleClick"
         >
             {{ record.title }}

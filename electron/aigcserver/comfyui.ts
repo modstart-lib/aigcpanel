@@ -9,6 +9,7 @@ import {
 import { EncodeUtil } from "../lib/util";
 import { t } from "../config/lang";
 import { createPrepareSupport } from "./prepare";
+import { normalizeWorkflowParams } from "./comfyuiParam";
 
 
 /**
@@ -20,65 +21,6 @@ import { createPrepareSupport } from "./prepare";
  *   - 任务结果通过 launcher stdout 标准输出（AigcPanelRunResult[<id>][<base64>]）返回
  *   - url() 返回 ComfyUI Web UI 地址，供 BrowserWindow 查看
  */
-/**
- * 将服务端 meta.json 的参数定义转换为平台参数表单（ParamForm）兼容格式。
- *
- * 服务端约定 type：string / textarea / number / select（+ options）
- * ParamForm 约定 type：input / textarea / inputNumber / select / switch / slider / speaker
- * 映射：string -> input，textarea -> textarea，number -> inputNumber，select 保持；
- * 并补全可选字段（icon/placeholder/required/tips），seed 自动带随机按钮（opt:["seed"]）。
- * 长文本型参数（如 negativePrompt / description 明显的）自动用 textarea。
- */
-function normalizeWorkflowParams(params: any[]): any[] {
-    return (params || []).map((p: any) => {
-        const base = {
-            name: p.name,
-            title: p.title || p.name,
-            icon: p.icon || "",
-            defaultValue: p.defaultValue,
-            placeholder: p.placeholder || "",
-            required: !!p.required,
-            tips: p.tips || p.description || "",
-            // 文本参数的快捷示例（meta.json 的 {title,value} 数组，原样透传）
-            examples: Array.isArray(p.examples) ? p.examples : [],
-        };
-        if (p.type === "select" || Array.isArray(p.options)) {
-            return {
-                ...base,
-                type: "select",
-                options: p.options || [],
-            };
-        }
-        if (p.type === "number" || p.type === "inputNumber") {
-            return {
-                ...base,
-                type: "inputNumber",
-                min: p.min,
-                max: p.max,
-                step: p.step,
-                opt: p.opt || (p.name === "seed" ? ["seed"] : []),
-            };
-        }
-        // 长文本参数（负面提示词等）用多行文本框
-        if (
-            p.type === "textarea" ||
-            /negative|prompt|text|desc|content/i.test(p.name)
-        ) {
-            return {
-                ...base,
-                type: "textarea",
-                opt: p.opt || [],
-            };
-        }
-        // string 等默认按单行输入框
-        return {
-            ...base,
-            type: "input",
-            opt: p.opt || [],
-        };
-    });
-}
-
 export const ComfyUIServer = function (config: any = null): ServerContext {
     // 每实例状态（闭包隔离）：多个 ComfyUI 模型各自独立，避免共享状态污染
     // （port 残留导致 ping 误判、任务结果串号、进程句柄互踩等）

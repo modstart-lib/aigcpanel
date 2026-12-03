@@ -193,7 +193,9 @@ const emit = defineEmits({
                     </div>
                     <div class="font-medium text-gray-800">
                         {{ fetchedConfig.title }}
-                        <div class="inline-block rounded-3xl bg-gray-100 px-3">
+                        <div
+                            class="inline-block rounded-3xl bg-gray-100 dark:bg-white/5 px-3"
+                        >
                             v{{ fetchedConfig.version }}
                         </div>
                     </div>

@@ -5,10 +5,8 @@ import { t } from "../../../../lang";
 import { TaskRecord, TaskService } from "../../../../service/TaskService";
 import { useTaskRecords } from "../../../../hooks/taskRecords";
 import { doCopy } from "../../../../components/common/util";
-import TaskDuration from "../../../../components/Server/TaskDuration.vue";
 import ServerTaskResultParam from "../../../../components/Server/ServerTaskResultParam.vue";
-import TaskTitleField from "../../../../components/Server/TaskTitleField.vue";
-import TaskBizStatus from "../../../../components/common/TaskBizStatus.vue";
+import TaskCard from "../../../../components/common/TaskCard.vue";
 
 const visible = ref(false);
 
@@ -64,9 +62,7 @@ defineExpose({
         </template>
         <div>
             <div>
-                <div
-                    class="rounded-xl shadow border p-4 hover:shadow-lg flex items-center"
-                >
+                <div class="task-card flex items-center">
                     <div class="flex-grow flex items-center">
                         <!--                        <div class="mr-3">-->
                         <!--                            <a-checkbox :model-value="isAllChecked" :indeterminate="isIndeterminate"-->
@@ -88,44 +84,11 @@ defineExpose({
                     </div>
                 </div>
                 <div v-for="r in recordsForPage" :key="r.id">
-                    <div
-                        class="rounded-xl shadow border p-4 mt-4 hover:shadow-lg"
-                    >
-                        <div class="flex items-center">
-                            <div
-                                class="inline-flex items-start bg-blue-100 rounded-full px-2 leading-8 h-8 mr-2"
-                            >
-                                <!--                                <div class="mr-2 h-8 pt-0.5">-->
-                                <!--                                    <a-checkbox v-model="r['_check']"/>-->
-                                <!--                                </div>-->
-                                <div class="">
-                                    <TaskTitleField
-                                        :record="r"
-                                        @title-click="
-                                            r['_check'] = !r['_check']
-                                        "
-                                        @update="(v) => (r.title = v)"
-                                    />
-                                </div>
-                            </div>
-                            <div class="flex-grow"></div>
-                            <div class="ml-1">
-                                <TaskDuration
-                                    :start="r.startTime"
-                                    :end="r.endTime"
-                                />
-                            </div>
-                            <div class="ml-1">
-                                <TaskBizStatus
-                                    :status="r.status"
-                                    :status-msg="r.statusMsg"
-                                />
-                            </div>
-                        </div>
-                        <div class="mt-3">
+                    <TaskCard class="mt-3" :record="r">
+                        <div class="">
                             <div
                                 v-if="r.modelConfig.type === 'SoundTts'"
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-1 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-1 leading-6 h-6"
                             >
                                 <i-mdi-text-to-speech
                                     class="w-4 h-4 inline-block align-middle"
@@ -134,7 +97,7 @@ defineExpose({
                             </div>
                             <div
                                 v-else-if="r.modelConfig.type === 'SoundClone'"
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-1 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-1 leading-6 h-6"
                             >
                                 <i-mdi-account-voice
                                     class="w-4 h-4 inline-block align-middle"
@@ -142,7 +105,7 @@ defineExpose({
                                 {{ $t("voice.clone") }}
                             </div>
                             <div
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-1 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-1 leading-6 h-6"
                             >
                                 <i-mdi-server-outline
                                     class="w-4 h-4 inline-block align-middle mr-1"
@@ -155,7 +118,7 @@ defineExpose({
                                     r.modelConfig.type === 'SoundTts' &&
                                     r.modelConfig?.ttsParam?.speakerTitle
                                 "
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-2 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6"
                             >
                                 <i-mdi-speaker
                                     class="w-4 h-4 inline-block align-middle mr-1"
@@ -178,7 +141,7 @@ defineExpose({
                             </div>
                             <div
                                 v-if="r.modelConfig.type === 'SoundClone'"
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-2 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6"
                             >
                                 <i-mdi-comment-text-outline
                                     class="w-4 h-4 inline-block align-middle mr-1"
@@ -190,7 +153,7 @@ defineExpose({
                                     r.modelConfig.type === 'SoundClone' &&
                                     r.modelConfig?.cloneParam?.speed
                                 "
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-2 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6"
                             >
                                 <i-mdi-speedometer
                                     class="w-4 h-4 inline-block align-middle mr-1"
@@ -206,7 +169,7 @@ defineExpose({
                                     r.modelConfig.type === 'SoundClone' &&
                                     r.modelConfig?.cloneParam?.crossLingual
                                 "
-                                class="inline-block mr-2 bg-gray-100 rounded-lg px-2 leading-6 h-6"
+                                class="inline-block mr-2 bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6 h-6"
                             >
                                 <i-mdi-web
                                     class="w-4 h-4 inline-block align-middle mr-1"
@@ -223,35 +186,30 @@ defineExpose({
                             mini
                         >
                             <div
-                                class="pt-4 cursor-pointer"
+                                class="cursor-pointer"
                                 @click="doCopy(r.modelConfig.text)"
                             >
                                 {{ r.modelConfig.text }}
                             </div>
                         </a-tooltip>
-                        <div class="pt-4" v-if="r.result && r.result.url">
+                        <div class="" v-if="r.result && r.result.url">
                             <AudioPlayer
                                 show-wave
                                 :url="'file://' + r.result.url"
                             />
                         </div>
-                        <div class="pt-4 flex items-center">
-                            <div class="text-gray-400 flex-grow">
-                                <timeago :datetime="r['createdAt'] * 1000" />
-                            </div>
-                            <div class="">
-                                <a-button @click="doSelect(r)" type="primary">
-                                    <template #icon>
-                                        <icon-check />
-                                    </template>
-                                    {{ t("common.select") }}
-                                </a-button>
-                                <!--                                <TaskDownloadAction :record="r"/>-->
-                                <!--                                <TaskDeleteAction :record="r" @update="doRefresh"/>-->
-                                <!--                                <TaskCancelAction :record="r"/>-->
-                            </div>
-                        </div>
-                    </div>
+                        <template #actions>
+                            <a-button @click="doSelect(r)" type="primary">
+                                <template #icon>
+                                    <icon-check />
+                                </template>
+                                {{ t("common.select") }}
+                            </a-button>
+                            <!--                                <TaskDownloadAction :record="r"/>-->
+                            <!--                                <TaskDeleteAction :record="r" @update="doRefresh"/>-->
+                            <!--                                <TaskCancelAction :record="r"/>-->
+                        </template>
+                    </TaskCard>
                 </div>
             </div>
         </div>

@@ -573,7 +573,7 @@ defineExpose({
             style="height: calc(100vh - 12rem)"
         >
             <div
-                class="bg-gray-100 p-2 border-b rounded-lg"
+                class="bg-gray-100 dark:bg-white/5 p-2 border-b rounded-lg"
                 v-if="currentMedia"
             >
                 <video
@@ -726,7 +726,7 @@ defineExpose({
                                         @click.stop
                                     >
                                         <div
-                                            class="text-xs font-mono bg-gray-100 rounded-lg px-2 leading-6"
+                                            class="text-xs font-mono bg-gray-100 dark:bg-white/5 rounded-lg px-2 leading-6"
                                             :class="{
                                                 'bg-red-100 text-red-600':
                                                     calculateCustomLength(

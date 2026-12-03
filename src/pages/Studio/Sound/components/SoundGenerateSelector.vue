@@ -47,7 +47,7 @@ watch(
     <div class="flex items-center">
         <div
             @click="soundGenerateDialog?.show()"
-            class="w-96 mr-2 h-8 leading-8 px-3 rounded-lg cursor-pointer truncate bg-gray-100 hover:bg-gray-200"
+            class="w-96 mr-2 h-8 leading-8 px-3 rounded-lg cursor-pointer truncate bg-gray-100 dark:bg-white/5 hover:bg-gray-200"
         >
             {{ soundTitle || $t("hint.selectVoice") }}
         </div>

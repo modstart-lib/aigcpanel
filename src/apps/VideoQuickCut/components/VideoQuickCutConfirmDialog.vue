@@ -287,7 +287,7 @@ const doSplit = () => {
         >
             <div class="w-1/2 flex flex-col">
                 <div
-                    class="bg-gray-100 p-2 border-b rounded-lg flex items-center"
+                    class="bg-gray-100 dark:bg-white/5 p-2 border-b rounded-lg flex items-center"
                 >
                     <div class="text-sm font-medium text-gray-700 flex-grow">
                         {{ $t("common.segment") }}
@@ -394,7 +394,7 @@ const doSplit = () => {
             </div>
             <div class="w-1/2 flex flex-col">
                 <div
-                    class="bg-gray-100 p-2 border-b rounded-lg flex items-center"
+                    class="bg-gray-100 dark:bg-white/5 p-2 border-b rounded-lg flex items-center"
                 >
                     <div class="text-sm font-medium text-gray-700 flex-grow">
                         {{ $t("common.preview") }}

@@ -1,28 +1,25 @@
 import { app, Menu, Tray } from "electron";
 import { AppConfig } from "../../src/config";
-import { isMac, isWin } from "../lib/env";
-import { AppRuntime } from "../mapi/env";
+import { isWin } from "../lib/env";
+import { Log } from "../mapi/log";
 import { trayPath } from "./icon";
 import { t } from "./lang";
 
 let tray = null;
 
+/**
+ * Show the main window, recreating it when the user has closed it. Provided by
+ * the main process because only it owns the window lifecycle.
+ */
+let showMainWindow: (() => void | Promise<void>) | null = null;
+
 const showApp = () => {
-    if (isMac) {
-        app.dock.show();
-    }
-    const win = AppRuntime.mainWindow;
-    if (!win || win.isDestroyed()) {
+    if (!showMainWindow) {
         return;
     }
-    win.show();
-};
-
-const hideApp = () => {
-    if (isMac) {
-        app.dock.hide();
-    }
-    AppRuntime.mainWindow.hide();
+    Promise.resolve(showMainWindow()).catch((e) => {
+        Log.error("Tray.showMainWindow.error", e);
+    });
 };
 
 const quitApp = () => {
@@ -31,7 +28,8 @@ const quitApp = () => {
     app.quit();
 };
 
-const ready = () => {
+const ready = (handler: () => void | Promise<void>) => {
+    showMainWindow = handler;
     tray = new Tray(trayPath);
 
     tray.setToolTip(AppConfig.title);
@@ -65,13 +63,6 @@ const ready = () => {
     ]);
 
     tray.setContextMenu(contextMenu);
-};
-
-const show = () => {
-    if (tray) {
-        tray.destroy();
-        tray = null;
-    }
 };
 
 export const ConfigTray = {

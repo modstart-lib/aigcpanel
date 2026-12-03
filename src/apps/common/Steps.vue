@@ -9,7 +9,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4 mb-3">
+    <div class="surface-card p-4 mb-4">
         <div class="w-full flex flex-col items-center">
             <div class="flex items-center overflow-x-auto">
                 <template v-for="(step, idx) in steps" :key="step.key">

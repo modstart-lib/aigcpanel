@@ -48,7 +48,7 @@ const doSubmit = async () => {
         <div
             v-if="!data.soundAsr && !data.soundGenerate"
             @click="visible = true"
-            class="p-2 text-center text-xs text-gray-500 rounded-lg bg-gray-100 cursor-pointer"
+            class="p-2 text-center text-xs text-gray-500 rounded-lg bg-gray-100 dark:bg-white/5 cursor-pointer"
         >
             {{ $t("common.clickToConfig") }}
         </div>

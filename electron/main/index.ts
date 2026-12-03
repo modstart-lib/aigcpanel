@@ -139,14 +139,55 @@ Log.info("LaunchInfo", {
     dataRoot: AppEnv.dataRoot,
 });
 
-async function createWindow() {
+/**
+ * 正式版本隐藏窗口时同步隐藏 Dock 图标（托盘常驻）；开发环境保留图标，
+ * 方便开发者在关窗后还能点 Dock 图标恢复，或用 Cmd+Q 退出。
+ */
+const hideDock = () => {
+    if (isMac && isPackaged) {
+        app.dock.hide();
+    }
+};
+
+/**
+ * Hide the main window instead of destroying it. The renderer keeps running
+ * tasks and its full state, so the tray / Dock can bring back the same window.
+ */
+const hideMainWindow = () => {
+    const win = AppRuntime.mainWindow;
+    if (!win || win.isDestroyed()) {
+        return;
+    }
+    if (isMac && win.isFullScreen()) {
+        // 先退出全屏再隐藏：macOS 上隐藏一个全屏窗口会在原 Space 留下黑屏
+        win.once("leave-full-screen", () => {
+            if (!win.isDestroyed()) {
+                win.hide();
+                hideDock();
+            }
+        });
+        win.setFullScreen(false);
+        return;
+    }
+    win.hide();
+    hideDock();
+};
+
+async function createWindow(option?: {
+    /** Show the splash screen first. Default: only on initial launch. */
+    splash?: boolean;
+    /** Show the window immediately. Default: only when there is no splash. */
+    immediate?: boolean;
+}) {
+    const withSplash = option?.splash ?? hasSplashWindow;
+    const showImmediately = option?.immediate ?? !withSplash;
     let icon = logoPath;
     if (process.platform === "win32") {
         icon = icoLogoPath;
     } else if (process.platform === "darwin") {
         icon = icnsLogoPath;
     }
-    if (hasSplashWindow) {
+    if (withSplash) {
         AppRuntime.splashWindow = new BrowserWindow({
             title: AppConfig.title,
             width: 600,
@@ -159,8 +200,8 @@ async function createWindow() {
         });
         rendererLoadPath(AppRuntime.splashWindow, "splash.html");
     }
-    AppRuntime.mainWindow = new BrowserWindow({
-        show: !hasSplashWindow,
+    const win = new BrowserWindow({
+        show: showImmediately,
         title: AppConfig.title,
         ...(!isPackaged ? { icon } : {}),
         frame: false,
@@ -188,56 +229,151 @@ async function createWindow() {
         },
     });
 
-    AppRuntime.mainWindow.on("closed", () => {
-        AppRuntime.mainWindow = null;
+    AppRuntime.mainWindow = win;
+    win.on("closed", () => {
+        // Only clear the reference when it still points at this window; a new
+        // window may already have replaced it.
+        if (AppRuntime.mainWindow === win) {
+            AppRuntime.mainWindow = null;
+        }
     });
-    AppRuntime.mainWindow.on("show", async () => {
-        await executeHooks(AppRuntime.mainWindow, "Show");
+    win.on("show", async () => {
+        await executeHooks(win, "Show");
     });
-    AppRuntime.mainWindow.on("hide", async () => {
-        await executeHooks(AppRuntime.mainWindow, "Hide");
+    win.on("hide", async () => {
+        await executeHooks(win, "Hide");
     });
 
-    // 关闭窗口先确认（所有平台）：不拦的话 Windows/Linux 会走
-    // window-all-closed -> app.quit，主窗口被销毁后再被 before-quit 拦下，
-    // 就成了「窗口没了、toast 窗口反复开关」的状态
-    AppRuntime.mainWindow.on("close", (event) => {
-        if (!(app as any).quitForce && !isDev) {
-            executeHooks(AppRuntime.mainWindow, "ShowQuitConfirmDialog");
+    // 关闭窗口的处理：主窗口被销毁后，renderer 里的任务、连接和状态全部丢失，
+    // 托盘/Dock 只能给出一个空白窗口；Windows/Linux 还会走 window-all-closed ->
+    // app.quit，再被 before-quit 拦下，成了「窗口没了、toast 反复开关」的状态。
+    // 因此只有真正退出（before-quit 放行，quitForce = true）时才允许销毁窗口。
+    win.on("close", (event) => {
+        if ((app as any).quitForce) {
+            return;
+        }
+        // macOS：关闭窗口只隐藏，绝不销毁，保证工作状态不中断。
+        if (isMac) {
+            event.preventDefault();
+            if (isDev) {
+                // 开发环境没有退出确认：关闭 = 隐藏到托盘
+                hideMainWindow();
+                return;
+            }
+            executeHooks(win, "ShowQuitConfirmDialog");
+            return;
+        }
+        // Windows/Linux：非开发环境先弹退出确认
+        if (!isDev) {
+            executeHooks(win, "ShowQuitConfirmDialog");
             event.preventDefault();
         }
     });
-    AppRuntime.mainWindow.on("enter-full-screen", () => {
-        executeHooks(AppRuntime.mainWindow, "EnterFullScreen");
+    win.on("enter-full-screen", () => {
+        executeHooks(win, "EnterFullScreen");
     });
-    AppRuntime.mainWindow.on("leave-full-screen", () => {
-        executeHooks(AppRuntime.mainWindow, "LeaveFullScreen");
+    win.on("leave-full-screen", () => {
+        executeHooks(win, "LeaveFullScreen");
     });
 
-    rendererLoadPath(AppRuntime.mainWindow, "index.html");
-    DevToolsManager.register("Main", AppRuntime.mainWindow);
+    rendererLoadPath(win, "index.html");
+    DevToolsManager.register("Main", win);
 
-    AppRuntime.mainWindow.webContents.on("did-finish-load", () => {
-        if (hasSplashWindow) {
-            AppRuntime.mainWindow?.show();
+    win.webContents.on("did-finish-load", () => {
+        if (withSplash) {
+            win.show();
             setTimeout(() => {
                 try {
                     AppRuntime.splashWindow?.close();
                     AppRuntime.splashWindow = null;
-                    // AppRuntime.mainWindow.webContents.openDevTools({
+                    // win.webContents.openDevTools({
                     //     mode: 'detach',
                     // })
                 } catch (e) {}
             }, 1000);
         }
         Page.ready("main");
-        DevToolsManager.autoShow(AppRuntime.mainWindow);
+        DevToolsManager.autoShow(win);
     });
-    AppRuntime.mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    win.webContents.setWindowOpenHandler(({ url }) => {
         if (url.startsWith("https:")) shell.openExternal(url);
         return { action: "deny" };
     });
 }
+
+/**
+ * Create the main window at most once at a time. A second call while creation is
+ * still running (for example `activate` firing during startup) waits for the
+ * same promise instead of opening a duplicate window.
+ */
+let mainWindowCreating: Promise<void> | null = null;
+
+const ensureMainWindow = async (option?: {
+    splash?: boolean;
+    immediate?: boolean;
+}) => {
+    const existing = AppRuntime.mainWindow;
+    if (existing && !existing.isDestroyed()) {
+        return;
+    }
+    if (!mainWindowCreating) {
+        mainWindowCreating = createWindow(option)
+            .catch((e) => {
+                Log.error("App.createWindow.error", e);
+            })
+            .finally(() => {
+                mainWindowCreating = null;
+            });
+    }
+    await mainWindowCreating;
+};
+
+/**
+ * Bring the main window back to the front, recreating it when the user closed
+ * it. Shared by the tray menu, the Dock icon (`activate`) and a second launch so
+ * all three recover the window the same way.
+ */
+const revealMainWindow = async () => {
+    // Startup in progress: the splash is up and will show the main window once
+    // the page has loaded, so do not raise it early.
+    const splash = AppRuntime.splashWindow;
+    if (splash && !splash.isDestroyed()) {
+        return;
+    }
+    let win = AppRuntime.mainWindow;
+    if (!win || win.isDestroyed()) {
+        // The window was closed: build a fresh one without the splash screen.
+        await ensureMainWindow({ splash: false, immediate: true });
+        win = AppRuntime.mainWindow;
+        if (!win || win.isDestroyed()) {
+            return;
+        }
+    }
+    if (isMac) {
+        try {
+            // dock.show() is asynchronous and switches the app back from accessory
+            // to regular mode. Showing the window before it resolves leaves the app
+            // in accessory mode, where macOS does not raise the window, so it looks
+            // like clicking "Show Main Window" did nothing.
+            await app.dock.show();
+            // Undo an app level hide (Cmd+H), which win.show() alone cannot do.
+            if (app.isHidden()) {
+                app.show();
+            }
+            // Activate the app first, otherwise the window opens behind the app
+            // that currently has focus.
+            app.focus({ steal: true });
+        } catch (e) {
+            // Never block showing the window because activation failed.
+            Log.error("App.revealMainWindow.activate.error", e);
+        }
+    }
+    if (win.isMinimized()) {
+        win.restore();
+    }
+    win.show();
+    win.focus();
+};
 
 app.whenReady()
     .then(() => {
@@ -256,14 +392,14 @@ app.whenReady()
     .then(() => {
         MAPI.ready();
         ConfigMenu.ready();
-        ConfigTray.ready();
+        ConfigTray.ready(revealMainWindow);
         HttpServerMain.start().catch((err: any) => {
             Log.error("HttpServer auto-start failed", err);
         });
         app.on("browser-window-created", (_, window) => {
             optimizer.watchWindowShortcuts(window);
         });
-        createWindow().then();
+        ensureMainWindow();
     });
 
 const isMainRendererAlive = () => {
@@ -302,7 +438,7 @@ const getUnfinishedTaskCount = async (): Promise<number> => {
     }
 };
 
-const showQuitBlocked = (taskCount: number) => {
+const showQuitBlocked = async (taskCount: number) => {
     if (taskCount > 0) {
         AppsMain.toast(
             t("app.exitTasksRunningHint", {
@@ -310,23 +446,16 @@ const showQuitBlocked = (taskCount: number) => {
             }),
         );
         // 把主窗口和退出面板带出来：托盘/Cmd+Q 只有 toast 的话，用户不知道去停什么
-        const win = AppRuntime.mainWindow;
-        if (win && !win.isDestroyed()) {
-            try {
-                if (isMac) {
-                    app.dock.show();
-                }
-                if (win.isMinimized()) {
-                    win.restore();
-                }
-                win.show();
-                win.focus();
+        try {
+            await revealMainWindow();
+            const win = AppRuntime.mainWindow;
+            if (win && !win.isDestroyed()) {
                 executeHooks(win, "ShowQuitConfirmDialog", {
                     force: true,
                 });
-            } catch (e) {
-                Log.error("App.beforeQuit.showBlocked.error", e);
             }
+        } catch (e) {
+            Log.error("App.beforeQuit.showBlocked.error", e);
         }
         return;
     }
@@ -371,7 +500,9 @@ app.on("before-quit", (event) => {
             // 被拦下：复位 quitForce，保证下次关窗仍会弹确认
             (app as any).quitForce = false;
             (app as any).quitApproved = false;
-            showQuitBlocked(taskCount);
+            showQuitBlocked(taskCount).catch((e) => {
+                Log.error("App.beforeQuit.showBlocked.error", e);
+            });
         })
         .catch((e) => {
             quitCheckRunning = false;
@@ -391,23 +522,13 @@ app.on("window-all-closed", () => {
 });
 
 app.on("second-instance", () => {
-    if (AppRuntime.mainWindow) {
-        if (AppRuntime.mainWindow.isMinimized()) {
-            AppRuntime.mainWindow.restore();
-        }
-        AppRuntime.mainWindow.show();
-        AppRuntime.mainWindow.focus();
-    }
+    revealMainWindow().catch((e) => {
+        Log.error("App.secondInstance.show.error", e);
+    });
 });
 
 app.on("activate", () => {
-    const allWindows = BrowserWindow.getAllWindows();
-    if (allWindows.length) {
-        if (!AppRuntime.mainWindow.isVisible()) {
-            AppRuntime.mainWindow.show();
-        }
-        AppRuntime.mainWindow.focus();
-    } else {
-        createWindow().then();
-    }
+    revealMainWindow().catch((e) => {
+        Log.error("App.activate.show.error", e);
+    });
 });

@@ -312,7 +312,7 @@ const emit = defineEmits({
                         </div>
                         <div class="mt-2">
                             <div
-                                class="text-sm bg-gray-100 p-5 rounded-lg text-gray-500 leading-6"
+                                class="text-sm bg-gray-100 dark:bg-white/5 p-5 rounded-lg text-gray-500 leading-6"
                             >
                                 <div>
                                     {{ $t("model.runInLocalDesc") }}
@@ -338,12 +338,12 @@ const emit = defineEmits({
                                     {{ modelInfo.title }}
                                 </div>
                                 <div
-                                    class="mr-2 text-sm bg-gray-100 px-2 leading-6 inline-block rounded-lg mb-1"
+                                    class="mr-2 text-sm bg-gray-100 dark:bg-white/5 px-2 leading-6 inline-block rounded-lg mb-1"
                                 >
                                     v{{ modelInfo.version }}
                                 </div>
                                 <div
-                                    class="mr-2 text-xs bg-gray-100 px-2 leading-6 inline-block rounded-lg mb-1"
+                                    class="mr-2 text-xs bg-gray-100 dark:bg-white/5 px-2 leading-6 inline-block rounded-lg mb-1"
                                 >
                                     {{ modelInfo.name }}
                                 </div>

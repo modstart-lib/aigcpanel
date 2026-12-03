@@ -5,13 +5,9 @@ import MEmpty from "../../../components/common/MEmpty.vue";
 import ParamForm from "../../../components/common/ParamForm.vue";
 import AudioPlayer from "../../../components/common/AudioPlayer.vue";
 import VideoPlayer from "../../../components/common/VideoPlayer.vue";
-import TaskBizStatus from "../../../components/common/TaskBizStatus.vue";
 import ServerNameVersion from "../../../components/Server/ServerNameVersion.vue";
 import TaskBatchDownloadAction from "../../../components/Server/TaskBatchDownloadAction.vue";
-import TaskCancelAction from "../../../components/Server/TaskCancelAction.vue";
-import TaskDeleteAction from "../../../components/Server/TaskDeleteAction.vue";
 import TaskDownloadAction from "../../../components/Server/TaskDownloadAction.vue";
-import TaskDuration from "../../../components/Server/TaskDuration.vue";
 import ServerSelector from "../../../components/Server/ServerSelector.vue";
 import TextTruncateView from "../../../components/TextTruncateView.vue";
 import { goImportModel } from "../../../lib/server-entry";
@@ -29,6 +25,7 @@ import { EnumServerStatus } from "../../../types/Server";
 import { testActionSet, testActionUnset } from "../../../utils/test";
 import VideoGenFormViewBody from "./components/VideoGenFormViewBody.vue";
 import SoundGenerateFormViewBody from "../Sound/components/SoundGenerateFormViewBody.vue";
+import TaskCard from "../../../components/common/TaskCard.vue";
 
 const serverStore = useServerStore();
 const taskStore = useTaskStore();
@@ -82,6 +79,28 @@ const scripts = computed(() => {
 const previewCount = computed(
     () => participants.value.length * scripts.value.length,
 );
+
+/**
+ * Why submit is still disabled, so the primary action never just sits greyed
+ * out with no explanation. Mirrors the order of the checks in doSubmit.
+ */
+const submitHint = computed(() => {
+    const hasAvatar = participants.value.length > 0;
+    const hasScript = scripts.value.length > 0;
+    if (!hasAvatar && !hasScript) {
+        return t("batch.selectFirst");
+    }
+    if (!hasAvatar) {
+        return t("batch.hintNoAvatar");
+    }
+    if (!hasScript) {
+        return t("batch.hintNoScript");
+    }
+    return t("batch.hintNoModel");
+});
+
+/** Avatar, script and model must all be ready before a batch can start. */
+const canSubmit = computed(() => previewCount.value > 0 && !!serverKey.value);
 
 const loadAvatars = async () => {
     avatars.value = await VideoTemplateService.list();
@@ -304,10 +323,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader :title="t('batch.title')" :desc="t('batch.desc')" />
 
-        <div class="rounded-xl border p-4 mb-4">
+        <div class="surface-card p-4 mb-4">
             <a-radio-group v-model="mode" type="button" class="mb-3">
                 <a-radio value="oneAvatarManyTexts">
                     {{ t("batch.modeOneAvatar") }}
@@ -317,102 +336,144 @@ onUnmounted(() => {
                 </a-radio>
             </a-radio-group>
 
-            <div class="flex items-start gap-2 mb-3">
-                <span class="w-20 flex-shrink-0 pt-2 text-gray-500">{{
-                    mode === "oneAvatarManyTexts"
-                        ? t("batch.selectAvatar")
-                        : t("batch.selectAvatars")
-                }}</span>
-                <a-select
-                    v-if="mode === 'oneAvatarManyTexts'"
-                    v-model="singleAvatarId"
-                    allow-search
-                    class="flex-grow"
-                    :placeholder="t('batch.selectAvatar')"
-                >
-                    <a-option v-for="a in avatars" :key="a.id" :value="a.id">
-                        {{ a.name }}
-                        <span class="text-gray-400">
-                            ·
-                            {{
-                                a.info?.voiceId
-                                    ? t("avatar.voiceBoundShort")
-                                    : t("avatar.voiceUnbound")
-                            }}
-                        </span>
-                    </a-option>
-                </a-select>
-                <a-select
-                    v-else
-                    v-model="avatarIds"
-                    multiple
-                    allow-search
-                    class="flex-grow"
-                    :max-tag-count="3"
-                    :placeholder="t('batch.selectAvatars')"
-                >
-                    <a-option v-for="a in avatars" :key="a.id" :value="a.id">
-                        {{ a.name }}
-                        <span class="text-gray-400">
-                            ·
-                            {{
-                                a.info?.voiceId
-                                    ? t("avatar.voiceBoundShort")
-                                    : t("avatar.voiceUnbound")
-                            }}
-                        </span>
-                    </a-option>
-                </a-select>
+            <!--
+              Avatar and model sit in one row so every field shares the same
+              5rem label column and one control edge; below lg they stack.
+            -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-3 mb-3">
+                <div class="flex items-start gap-2 min-w-0">
+                    <span
+                        class="w-24 flex-shrink-0 pt-2 text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                        >{{ t("batch.selectAvatar") }}</span
+                    >
+                    <a-select
+                        v-if="mode === 'oneAvatarManyTexts'"
+                        v-model="singleAvatarId"
+                        allow-search
+                        class="flex-grow min-w-0"
+                        :placeholder="t('batch.selectAvatar')"
+                    >
+                        <a-option
+                            v-for="a in avatars"
+                            :key="a.id"
+                            :value="a.id"
+                        >
+                            {{ a.name }}
+                            <span class="text-gray-400">
+                                ·
+                                {{
+                                    a.info?.voiceId
+                                        ? t("avatar.voiceBoundShort")
+                                        : t("avatar.voiceUnbound")
+                                }}
+                            </span>
+                        </a-option>
+                    </a-select>
+                    <a-select
+                        v-else
+                        v-model="avatarIds"
+                        multiple
+                        allow-search
+                        class="flex-grow min-w-0"
+                        :max-tag-count="3"
+                        :placeholder="t('batch.selectAvatars')"
+                    >
+                        <a-option
+                            v-for="a in avatars"
+                            :key="a.id"
+                            :value="a.id"
+                        >
+                            {{ a.name }}
+                            <span class="text-gray-400">
+                                ·
+                                {{
+                                    a.info?.voiceId
+                                        ? t("avatar.voiceBoundShort")
+                                        : t("avatar.voiceUnbound")
+                                }}
+                            </span>
+                        </a-option>
+                    </a-select>
+                </div>
+                <div class="flex items-start gap-2 min-w-0">
+                    <span
+                        class="w-24 flex-shrink-0 pt-2 text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                        >{{ t("batch.model") }}</span
+                    >
+                    <div class="flex-grow min-w-0">
+                        <ServerSelector
+                            v-model="serverKey"
+                            functionName="videoGen"
+                            @update="onServerUpdate"
+                            @need-model="goImportModel('videoGen')"
+                        />
+                    </div>
+                </div>
             </div>
 
-            <div v-if="voiceMissing.length" class="mb-3 text-red-500 text-sm">
-                {{ t("batch.needVoice", { names: voiceMissing.join("、") }) }}
+            <!-- Field-level error: sits on the control column, not the label column -->
+            <div v-if="voiceMissing.length" class="mb-3 flex items-start gap-2">
+                <span class="w-24 flex-shrink-0"></span>
+                <div
+                    class="flex-grow min-w-0 flex items-start gap-1 text-sm text-red-600 dark:text-red-400"
+                >
+                    <i-mdi-alert-circle-outline
+                        class="w-4 h-4 flex-shrink-0 mt-0.5"
+                        aria-hidden="true"
+                    />
+                    <span>{{
+                        t("batch.needVoice", { names: voiceMissing.join("、") })
+                    }}</span>
+                </div>
             </div>
 
             <template v-if="mode === 'oneAvatarManyTexts'">
                 <div class="flex items-start gap-2 mb-2">
-                    <span class="w-20 flex-shrink-0 pt-2 text-gray-500">{{
-                        t("batch.textsLabel")
-                    }}</span>
+                    <span
+                        class="w-24 flex-shrink-0 pt-2 text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                        >{{ t("batch.textsLabel") }}</span
+                    >
                     <div
                         ref="listRef"
-                        class="flex-grow max-h-80 overflow-y-auto pr-1"
+                        class="flex-grow min-w-0 max-h-80 overflow-y-auto pr-1"
                     >
                         <div
-                            v-for="(item, index) in textList"
+                            v-for="item in textList"
                             :key="item.id"
-                            class="flex items-start gap-2 mb-2"
+                            class="flex items-start gap-2 mb-2 last:mb-0"
                         >
-                            <span
-                                class="w-8 flex-shrink-0 pt-2 text-gray-400 text-sm text-right"
-                                >{{ index + 1 }}</span
-                            >
                             <a-textarea
                                 v-model="item.text"
                                 :auto-size="{ minRows: 1, maxRows: 4 }"
                                 :placeholder="t('batch.textPlaceholder')"
-                                class="flex-grow"
+                                class="flex-grow min-w-0"
                             />
-                            <a-tooltip
-                                v-if="textList.length > 1"
-                                :content="t('common.delete')"
-                                mini
-                            >
-                                <a-button
-                                    size="small"
-                                    type="text"
-                                    status="danger"
-                                    @click="removeText(item.id)"
+                            <!-- The slot always exists: adding the second script
+                                 must not shrink the fields above it. -->
+                            <div class="w-7 flex-shrink-0">
+                                <a-tooltip
+                                    v-if="textList.length > 1"
+                                    :content="t('common.delete')"
+                                    mini
                                 >
-                                    <template #icon>
-                                        <i-mdi-close />
-                                    </template>
-                                </a-button>
-                            </a-tooltip>
+                                    <a-button
+                                        size="small"
+                                        type="text"
+                                        status="danger"
+                                        class="mt-0.5"
+                                        @click="removeText(item.id)"
+                                    >
+                                        <template #icon>
+                                            <i-mdi-close />
+                                        </template>
+                                    </a-button>
+                                </a-tooltip>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="mb-3 pl-20 flex items-center gap-2">
+                <div class="mb-3 flex items-center gap-2">
+                    <span class="w-24 flex-shrink-0"></span>
                     <a-button size="small" @click="addText">
                         <template #icon>
                             <icon-plus />
@@ -426,42 +487,44 @@ onUnmounted(() => {
             </template>
             <template v-else>
                 <div class="flex items-start gap-2 mb-3">
-                    <span class="w-20 flex-shrink-0 pt-2 text-gray-500">{{
-                        t("batch.textPlaceholder")
-                    }}</span>
+                    <span
+                        class="w-24 flex-shrink-0 pt-2 text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                        >{{ t("batch.textsLabel") }}</span
+                    >
                     <a-textarea
                         v-model="singleText"
                         :auto-size="{ minRows: 2, maxRows: 6 }"
                         :placeholder="t('batch.textPlaceholder')"
-                        class="flex-grow"
+                        class="flex-grow min-w-0"
                     />
                 </div>
             </template>
 
-            <div class="flex items-center gap-2 mb-2">
-                <span class="w-20 text-gray-500">{{ t("batch.model") }}</span>
-                <div class="w-96">
-                    <ServerSelector
-                        v-model="serverKey"
-                        functionName="videoGen"
-                        @update="onServerUpdate"
-                        @need-model="goImportModel('videoGen')"
-                    />
-                </div>
+            <div v-if="param.length" class="flex gap-2 mb-3">
+                <span class="w-24 flex-shrink-0"></span>
+                <!-- Two columns: the model's params fill the control column
+                     instead of leaving an empty third slot. -->
+                <ParamForm
+                    ref="paramForm"
+                    :param="param"
+                    class="flex-grow min-w-0 lg:!grid-cols-2"
+                />
             </div>
-            <ParamForm v-if="param.length" ref="paramForm" :param="param" />
 
             <div class="mt-3 flex items-center gap-3">
                 <a-button
                     type="primary"
                     :loading="submitting"
-                    :disabled="previewCount === 0"
+                    :disabled="!canSubmit"
                     @click="doSubmit"
                 >
                     {{ t("batch.submit") }}
                 </a-button>
-                <span v-if="previewCount > 0" class="text-gray-400 text-sm">
+                <span v-if="canSubmit" class="text-gray-400 text-sm">
                     {{ t("batch.willGenerate", { count: previewCount }) }}
+                </span>
+                <span v-else class="text-gray-400 text-sm">
+                    {{ submitHint }}
                 </span>
             </div>
         </div>
@@ -521,40 +584,30 @@ onUnmounted(() => {
             </div>
 
             <div v-if="expanded[g.groupId]" class="mt-3">
-                <div
+                <TaskCard
                     v-for="r in expanded[g.groupId]"
                     :key="r.id"
-                    class="rounded-xl shadow border p-4 mb-3"
+                    class="mb-3"
+                    plain
+                    :record="r"
                 >
-                    <div class="flex items-center gap-2">
-                        <div class="flex-grow truncate font-medium">
-                            {{ r.title }}
-                        </div>
-                        <TaskDuration :start="r.startTime" :end="r.endTime" />
-                        <TaskBizStatus
-                            :status="r.status"
-                            :status-msg="r.statusMsg"
-                        />
-                    </div>
-
-                    <div class="mt-2 flex gap-1 flex-wrap">
+                    <div class="flex gap-1 flex-wrap">
                         <ServerNameVersion :record="r" />
                         <VideoGenFormViewBody :data="r.modelConfig" />
                     </div>
                     <div
                         v-if="r.modelConfig?.soundGenerate"
-                        class="mt-2 flex gap-1 flex-wrap"
+                        class="flex gap-1 flex-wrap"
                     >
                         <SoundGenerateFormViewBody
                             :data="r.modelConfig.soundGenerate"
                         />
                     </div>
-
-                    <div class="mt-3 flex">
+                    <div class="flex">
                         <div class="flex-grow min-w-0">
                             <div
                                 v-if="r.modelConfig?.text"
-                                class="bg-gray-100 dark:bg-gray-800 rounded-lg p-2 mb-2"
+                                class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 mb-2"
                             >
                                 <TextTruncateView :text="r.modelConfig.text" />
                             </div>
@@ -578,7 +631,7 @@ onUnmounted(() => {
                         </div>
                         <div class="flex-shrink-0 ml-6">
                             <div
-                                class="p-1 rounded shadow bg-gray-300"
+                                class="p-1 rounded-lg bg-gray-100 dark:bg-white/5"
                                 v-if="r.status === 'success' && r.result?.url"
                             >
                                 <div class="w-48 h-48">
@@ -589,19 +642,15 @@ onUnmounted(() => {
                             </div>
                         </div>
                     </div>
-
-                    <div class="pt-3 flex items-center">
-                        <div class="text-gray-400 flex-grow">
-                            <timeago :datetime="r['createdAt'] * 1000" />
-                        </div>
+                    <template #actions>
                         <TaskDownloadAction :record="r" />
                         <TaskDeleteAction
                             :record="r"
                             @update="reloadGroup(g.groupId)"
                         />
                         <TaskCancelAction :record="r" />
-                    </div>
-                </div>
+                    </template>
+                </TaskCard>
             </div>
         </div>
     </div>

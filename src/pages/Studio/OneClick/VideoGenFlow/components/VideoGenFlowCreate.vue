@@ -107,7 +107,7 @@ const emit = defineEmits({
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <VideoGenForm ref="videoGenForm" @template-change="onTemplateChange" />
         <SoundGenerateForm
             ref="soundGenerateForm"

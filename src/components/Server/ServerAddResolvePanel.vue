@@ -102,7 +102,7 @@ defineExpose({
                         </div>
                         <div
                             v-for="c in commands"
-                            class="mr-2 mb-1 bg-gray-100 p-2 rounded text-sm overflow-auto flex items-start"
+                            class="mr-2 mb-1 bg-gray-100 dark:bg-white/5 p-2 rounded text-sm overflow-auto flex items-start"
                         >
                             <div class="flex-grow">{{ c }}</div>
                             <div class="w-10 text-right flex-shrink-0">

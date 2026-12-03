@@ -109,7 +109,7 @@ const emit = defineEmits({
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <SoundGenerateForm ref="soundGenerateForm" voice-select-only>
             <div class="mb-1 flex items-start w-full">
                 <div class="pt-1 w-5 flex-shrink-0">

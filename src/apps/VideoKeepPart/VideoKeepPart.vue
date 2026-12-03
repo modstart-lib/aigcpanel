@@ -42,7 +42,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader
             :title="t('app.videoKeepPartTitle')"
             :desc="t('app.videoKeepPartDesc')"

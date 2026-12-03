@@ -598,7 +598,7 @@ defineExpose({
             <div class="ml-3">
                 <div
                     v-if="!recordInputDevices.length"
-                    class="text-sm bg-gray-100 h-10 leading-10 rounded-lg px-5"
+                    class="text-sm bg-gray-100 dark:bg-white/5 h-10 leading-10 rounded-lg px-5"
                 >
                     <icon-info-circle />
                     {{ $t("error.noMicrophone") }}

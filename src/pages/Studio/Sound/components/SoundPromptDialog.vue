@@ -101,14 +101,14 @@ onMounted(async () => {
             <m-empty v-if="!records.length && !loading" />
             <m-loading v-else-if="!records.length && loading" page />
             <div v-for="r in records">
-                <div class="rounded-xl shadow border p-2 mb-2 hover:shadow-lg">
+                <div class="surface-card surface-card-hover p-2 mb-2">
                     <div class="flex mb-3">
                         <div class="flex-grow w-0 mr-2">
                             <div
-                                class="inline-flex max-w-full items-center bg-blue-100 rounded-full px-2 leading-8 h-8"
+                                class="inline-flex max-w-full items-center h-8"
                             >
                                 <div
-                                    class="truncate overflow-hidden flex-grow cursor-pointer"
+                                    class="truncate overflow-hidden cursor-pointer"
                                 >
                                     {{ r.title }}
                                 </div>

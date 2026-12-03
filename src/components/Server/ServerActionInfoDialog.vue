@@ -55,13 +55,13 @@ defineExpose({
                         <div class="mr-2 mb-1">{{ props.record.title }}</div>
                         <div
                             v-if="props.record.type !== EnumServerType.CLOUD"
-                            class="mr-2 text-sm bg-gray-100 px-2 leading-6 inline-block rounded-lg mb-1"
+                            class="mr-2 text-sm bg-gray-100 dark:bg-white/5 px-2 leading-6 inline-block rounded-lg mb-1"
                         >
                             v{{ props.record.version }}
                         </div>
                         <div
                             v-if="record.type === EnumServerType.LOCAL_DIR"
-                            class="mr-2 text-xs bg-gray-100 px-2 leading-6 inline-block rounded-lg mb-1"
+                            class="mr-2 text-xs bg-gray-100 dark:bg-white/5 px-2 leading-6 inline-block rounded-lg mb-1"
                         >
                             {{ props.record.name }}
                         </div>
@@ -106,7 +106,7 @@ defineExpose({
                         </div>
                         <div
                             v-if="record.type === EnumServerType.LOCAL_DIR"
-                            class="rounded-lg py-1 px-1 text-xs bg-gray-100 cursor-pointer"
+                            class="rounded-lg py-1 px-1 text-xs bg-gray-100 dark:bg-white/5 cursor-pointer"
                             @click="doOpenDir(props.record.localPath!)"
                         >
                             {{ props.record.localPath }}
@@ -147,7 +147,7 @@ defineExpose({
                     <div class="w-20">{{ $t("common.description") }}</div>
                     <div class="flex-grow">
                         <div
-                            class="w-full max-h-32 p-3 overflow-auto text-sm bg-gray-100 leading-6 rounded-lg"
+                            class="w-full max-h-32 p-3 overflow-auto text-sm bg-gray-100 dark:bg-white/5 leading-6 rounded-lg"
                         >
                             <SafeHtml :html="content" />
                         </div>

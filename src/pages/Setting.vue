@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, onUnmounted, ref } from "vue";
 import DataConfigDialogButton from "../components/common/DataConfigDialogButton.vue";
+import PageHeader from "../components/PageHeader.vue";
 import SettingAbout from "../components/Setting/SettingAbout.vue";
 import SettingBasic from "../components/Setting/SettingBasic.vue";
 import SettingCli from "../components/Setting/SettingCli.vue";
@@ -59,36 +60,48 @@ onUnmounted(() => {
     <div class="flex select-none bg-white dark:bg-gray-900">
         <div
             ref="tabContainer"
-            class="p-6 w-56 flex-shrink-0 border-r border-solid border-gray-100 dark:border-gray-600"
+            class="py-2 w-52 flex-shrink-0 border-r border-solid border-gray-100 dark:border-gray-600"
         >
             <div
                 data-section="basic"
-                class="p-2 rounded-lg mb-4 cursor-pointer menu-item-active"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer menu-item-active"
             >
                 <div class="text-base truncate">
                     <icon-settings />
                     {{ t("setting.basic") }}
                 </div>
             </div>
-            <div data-section="data" class="p-2 rounded-lg mb-4 cursor-pointer">
+            <div
+                data-section="data"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
+            >
                 <div class="text-base truncate">
                     <icon-tool />
                     {{ t("setting.dataConfig") }}
                 </div>
             </div>
-            <div data-section="env" class="p-2 rounded-lg mb-4 cursor-pointer">
+            <div
+                data-section="env"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
+            >
                 <div class="text-base truncate">
                     <icon-code />
                     {{ t("setting.env") }}
                 </div>
             </div>
-            <div data-section="cli" class="p-2 rounded-lg mb-4 cursor-pointer">
+            <div
+                data-section="cli"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
+            >
                 <div class="text-base truncate">
                     <icon-computer />
                     {{ t("setting.cli") }}
                 </div>
             </div>
-            <div data-section="api" class="p-2 rounded-lg mb-4 cursor-pointer">
+            <div
+                data-section="api"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
+            >
                 <div class="text-base truncate">
                     <icon-cloud />
                     {{ t("setting.api") }}
@@ -97,7 +110,7 @@ onUnmounted(() => {
 
             <div
                 data-section="about"
-                class="p-2 rounded-lg mb-4 cursor-pointer"
+                class="mx-3 px-2 py-1.5 rounded-lg mb-1 cursor-pointer"
             >
                 <div class="text-base truncate">
                     <icon-user />
@@ -108,98 +121,116 @@ onUnmounted(() => {
         <div class="flex-grow">
             <div
                 ref="contentContainer"
-                class="overflow-y-auto p-8 leading-8"
+                class="overflow-y-auto"
                 style="height: calc(100vh - var(--window-header-height))"
             >
-                <div data-section="basic" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("setting.basic") }}
-                    </div>
-                    <div>
-                        <SettingBasic />
-                    </div>
-                </div>
-                <div class="border-b border-solid border-gray-200 my-6"></div>
-                <div data-section="data" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("setting.dataConfig") }}
-                    </div>
-                    <div>
-                        <div class="flex flex-wrap gap-1">
-                            
-                            <ModelPromptDataConfigButton
-                                :title="t('sound.asrOptimizePrompt')"
-                                name="SoundReplaceAsrResultOptimizedPrompt"
-                                :prompt-placeholder="
-                                    t('hint.supportVariableContent')
-                                "
-                                :default-prompt="SoundAsrResultOptimizedPrompt"
-                                :param="{
-                                    content: t(
-                                        'sound.recognitionResultContent',
-                                    ),
-                                }"
-                            />
-                            <DataConfigDialogButton
-                                :title="t('sound.synthesisOptimization')"
-                                name="SoundGenerateReplaceContent"
-                                :help="t('sound.synthesisReplaceDesc')"
-                                :default-value="SoundGenerateReplaceContent"
-                            />
-                            <ModelPromptDataConfigButton
-                                :title="t('sound.contentGeneration')"
-                                name="SoundGenerateTextPrompt"
-                                :param="
-                                    SoundGenerateTextFormItems.map((i) => ({
-                                        name: i.name,
-                                        label: i.label,
-                                    }))
-                                "
-                                :default-prompt="SoundGenerateTextPrompt"
-                            />
+                <div class="page-content p-5 leading-6">
+                    <PageHeader :title="t('common.setting')" />
+                    <div
+                        data-section="basic"
+                        class="scroll-mt-4 setting-section"
+                    >
+                        <div class="text-base font-bold mb-4">
+                            {{ t("setting.basic") }}
+                        </div>
+                        <div>
+                            <SettingBasic />
                         </div>
                     </div>
-                </div>
-                <div class="border-b border-solid border-gray-200 my-6"></div>
-                <div data-section="env" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("setting.env") }}
+                    <div
+                        class="border-b border-solid border-gray-200 my-6"
+                    ></div>
+                    <div
+                        data-section="data"
+                        class="scroll-mt-4 setting-section"
+                    >
+                        <div class="text-base font-bold mb-4">
+                            {{ t("setting.dataConfig") }}
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap gap-1">
+                                
+                                <ModelPromptDataConfigButton
+                                    :title="t('sound.asrOptimizePrompt')"
+                                    name="SoundReplaceAsrResultOptimizedPrompt"
+                                    :prompt-placeholder="
+                                        t('hint.supportVariableContent')
+                                    "
+                                    :default-prompt="
+                                        SoundAsrResultOptimizedPrompt
+                                    "
+                                    :param="{
+                                        content: t(
+                                            'sound.recognitionResultContent',
+                                        ),
+                                    }"
+                                />
+                                <DataConfigDialogButton
+                                    :title="t('sound.synthesisOptimization')"
+                                    name="SoundGenerateReplaceContent"
+                                    :help="t('sound.synthesisReplaceDesc')"
+                                    :default-value="SoundGenerateReplaceContent"
+                                />
+                                <ModelPromptDataConfigButton
+                                    :title="t('sound.contentGeneration')"
+                                    name="SoundGenerateTextPrompt"
+                                    :param="
+                                        SoundGenerateTextFormItems.map((i) => ({
+                                            name: i.name,
+                                            label: i.label,
+                                        }))
+                                    "
+                                    :default-prompt="SoundGenerateTextPrompt"
+                                />
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <SettingEnv />
+                    <div
+                        class="border-b border-solid border-gray-200 my-6"
+                    ></div>
+                    <div data-section="env" class="scroll-mt-4 setting-section">
+                        <div class="text-base font-bold mb-4">
+                            {{ t("setting.env") }}
+                        </div>
+                        <div>
+                            <SettingEnv />
+                        </div>
                     </div>
-                </div>
-                <div
-                    class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
-                ></div>
-                <div data-section="cli" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("setting.cli") }}
+                    <div
+                        class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
+                    ></div>
+                    <div data-section="cli" class="scroll-mt-4 setting-section">
+                        <div class="text-base font-bold mb-4">
+                            {{ t("setting.cli") }}
+                        </div>
+                        <div>
+                            <SettingCli />
+                        </div>
                     </div>
-                    <div>
-                        <SettingCli />
+                    <div
+                        class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
+                    ></div>
+                    <div data-section="api" class="scroll-mt-4 setting-section">
+                        <div class="text-base font-bold mb-4">
+                            {{ t("setting.api") }}
+                        </div>
+                        <div>
+                            <SettingApi />
+                        </div>
                     </div>
-                </div>
-                <div
-                    class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
-                ></div>
-                <div data-section="api" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("setting.api") }}
-                    </div>
-                    <div>
-                        <SettingApi />
-                    </div>
-                </div>
-                <div
-                    class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
-                ></div>
-                <div data-section="about" class="scroll-mt-4">
-                    <div class="text-base font-bold mb-4">
-                        {{ t("about.software") }}
-                    </div>
-                    <div class="">
-                        <SettingAbout />
+                    <div
+                        class="border-b border-solid border-gray-200 my-6 dark:border-gray-700"
+                    ></div>
+                    <div
+                        data-section="about"
+                        class="scroll-mt-4 setting-section"
+                    >
+                        <div class="text-base font-bold mb-4">
+                            {{ t("about.software") }}
+                        </div>
+                        <div class="">
+                            <SettingAbout />
+                        </div>
                     </div>
                 </div>
             </div>

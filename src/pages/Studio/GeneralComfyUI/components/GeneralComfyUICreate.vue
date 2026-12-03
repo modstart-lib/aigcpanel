@@ -60,7 +60,7 @@ const isSubmitting = ref(false);
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <GeneralComfyUIForm ref="generalComfyUIForm" />
         <div class="flex">
             <a-button

@@ -59,7 +59,7 @@ const doSubmit = async () => {
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <SoundGenerateForm ref="soundGenerateForm" />
         <div class="mb-4 flex items-start w-full">
             <div class="pt-1 w-5 flex-shrink-0">

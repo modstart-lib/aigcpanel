@@ -109,7 +109,7 @@ const onSelectChange = (keys: number[]) => {
         >
             <div
                 v-for="r in recordsSelect"
-                class="inline-flex items-center mr-1 mb-1 bg-gray-100 rounded-full p-1 pl-3"
+                class="inline-flex items-center mr-1 mb-1 bg-gray-100 dark:bg-white/5 rounded-full p-1 pl-3"
             >
                 <div>
                     {{ r.title }}

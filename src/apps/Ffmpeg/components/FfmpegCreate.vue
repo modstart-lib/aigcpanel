@@ -65,7 +65,7 @@ const doSubmit = async () => {
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <div v-for="i in [1, 2, 3, 4, 5]" class="mb-4 flex items-start">
             <div class="pt-1 w-20">
                 <a-tooltip :content="t('app.inputFileTooltip', { i })" mini>

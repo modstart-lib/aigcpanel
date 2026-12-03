@@ -77,7 +77,7 @@ const onSelectChange = (keys: number[]) => {
             class="border pt-2 pl-2 pr-1 pb-1 rounded-lg mb-2"
         >
             <div
-                class="inline-flex items-center mr-1 mb-1 bg-gray-100 rounded-full p-1 pl-3"
+                class="inline-flex items-center mr-1 mb-1 bg-gray-100 dark:bg-white/5 rounded-full p-1 pl-3"
             >
                 <div>
                     {{ recordSelect.title }}

@@ -2,7 +2,6 @@
 import { ref } from "vue";
 import AudioPlayer from "../../../components/common/AudioPlayer.vue";
 import { useCheckAll } from "../../../components/common/check-all";
-import TaskBizStatus from "../../../components/common/TaskBizStatus.vue";
 import VideoPlayer from "../../../components/common/VideoPlayer.vue";
 import ServerTaskResultParam from "../../../components/Server/ServerTaskResultParam.vue";
 import TaskBatchDeleteAction from "../../../components/Server/TaskBatchDeleteAction.vue";
@@ -11,16 +10,14 @@ import TaskCancelAction from "../../../components/Server/TaskCancelAction.vue";
 import TaskDeleteAction from "../../../components/Server/TaskDeleteAction.vue";
 import TaskRetryAction from "../../../components/Server/TaskRetryAction.vue";
 import TaskDownloadAction from "../../../components/Server/TaskDownloadAction.vue";
-import TaskDuration from "../../../components/Server/TaskDuration.vue";
-import TaskTitleField from "../../../components/Server/TaskTitleField.vue";
 import { useTaskRecords } from "../../../hooks/taskRecords";
 import VideoGenCreate from "./components/VideoGenCreate.vue";
 import VideoGenFormViewBody from "./components/VideoGenFormViewBody.vue";
 import ServerNameVersion from "../../../components/Server/ServerNameVersion.vue";
 import TextTruncateView from "../../../components/TextTruncateView.vue";
 import ListerTop from "../../../components/common/ListerTop.vue";
-import MEmpty from "../../../components/common/MEmpty.vue";
 import PageHeader from "../../../components/PageHeader.vue";
+import TaskCard from "../../../components/common/TaskCard.vue";
 
 const videoGenCreate = ref<InstanceType<typeof VideoGenCreate> | null>(null);
 
@@ -42,7 +39,7 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader
             :title="$t('avatar.synthesis')"
             :desc="$t('intro.lipSync')"
@@ -74,42 +71,13 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
             </ListerTop>
             <div v-if="total > 0">
                 <div v-for="r in recordsForPage" :key="r.id">
-                    <div
-                        class="rounded-xl shadow border p-4 mt-4 hover:shadow-lg"
-                    >
-                        <div class="flex items-center gap-1">
-                            <div
-                                class="inline-flex items-start bg-blue-100 rounded-full px-2 leading-8 h-8 mr-2"
-                            >
-                                <div class="mr-2 h-8 pt-0.5">
-                                    <a-checkbox v-model="r['_check']" />
-                                </div>
-                                <div class="">
-                                    <TaskTitleField
-                                        :record="r"
-                                        @title-click="
-                                            r['_check'] = !r['_check']
-                                        "
-                                        @update="(v) => (r.title = v)"
-                                    />
-                                </div>
-                            </div>
-                            <div class="flex-grow"></div>
-                            <TaskDuration
-                                :start="r.startTime"
-                                :end="r.endTime"
-                            />
-                            <TaskBizStatus
-                                :status="r.status"
-                                :status-msg="r.statusMsg"
-                            />
-                        </div>
-                        <div class="mt-3 flex gap-1 flex-wrap">
+                    <TaskCard class="mt-3" :record="r">
+                        <div class="flex gap-1 flex-wrap">
                             <ServerNameVersion :record="r" />
                             <VideoGenFormViewBody :data="r.modelConfig" />
                             <ServerTaskResultParam :record="r as any" />
                         </div>
-                        <div class="pt-2 flex">
+                        <div class="flex">
                             <div class="flex-grow">
                                 <div
                                     v-if="
@@ -126,7 +94,7 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
                                         </a-tag>
                                     </div>
                                     <div
-                                        class="bg-gray-100 rounded-lg p-2 mb-3"
+                                        class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 mb-3"
                                     >
                                         <TextTruncateView
                                             :text="
@@ -156,7 +124,7 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
                             </div>
                             <div class="flex-shrink-0 ml-8">
                                 <div
-                                    class="p-2 rounded shadow bg-gray-300"
+                                    class="p-2 rounded-lg bg-gray-100 dark:bg-white/5"
                                     v-if="r.result.url"
                                 >
                                     <div class="w-48 h-48">
@@ -167,24 +135,13 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
                                 </div>
                             </div>
                         </div>
-                        <div class="pt-4 flex items-center">
-                            <div class="text-gray-400 flex-grow">
-                                <timeago :datetime="r['createdAt'] * 1000" />
-                            </div>
-                            <div class="">
-                                <TaskDownloadAction :record="r" />
-                                <TaskRetryAction
-                                    :record="r"
-                                    @update="doRefresh"
-                                />
-                                <TaskDeleteAction
-                                    :record="r"
-                                    @update="doRefresh"
-                                />
-                                <TaskCancelAction :record="r" />
-                            </div>
-                        </div>
-                    </div>
+                        <template #actions>
+                            <TaskDownloadAction :record="r" />
+                            <TaskRetryAction :record="r" @update="doRefresh" />
+                            <TaskDeleteAction :record="r" @update="doRefresh" />
+                            <TaskCancelAction :record="r" />
+                        </template>
+                    </TaskCard>
                 </div>
             </div>
             <m-empty v-else />

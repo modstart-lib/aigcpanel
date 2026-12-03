@@ -147,9 +147,7 @@ const emit = defineEmits({
                         :key="r.id"
                         class="w-1/3 flex-shrink-0 p-2"
                     >
-                        <div
-                            class="rounded-xl shadow border p-4 hover:shadow-lg"
-                        >
+                        <div class="surface-card surface-card-hover p-4">
                             <div class="mb-3">
                                 <img
                                     :src="r.cover"

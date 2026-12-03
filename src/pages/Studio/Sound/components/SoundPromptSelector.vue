@@ -42,7 +42,7 @@ const doSelect = () => {
     <div class="flex items-center">
         <div
             @click="doSelect()"
-            class="mr-1 h-8 leading-8 px-3 rounded-lg cursor-pointer truncate bg-gray-100 hover:bg-gray-200 min-w-64"
+            class="mr-1 h-8 leading-8 px-3 rounded-lg cursor-pointer truncate bg-gray-100 dark:bg-white/5 hover:bg-gray-200 min-w-64"
             :class="
                 disabled
                     ? 'cursor-not-allowed bg-gray-50 hover:bg-gray-50 text-gray-400'

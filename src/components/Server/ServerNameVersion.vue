@@ -14,7 +14,7 @@ const props = defineProps({
 
 <template>
     <a-tag class="rounded-lg">
-        <i-mdi-server-outline class="w-5 h-5" />
+        <i-mdi-server-outline class="w-4 h-4 opacity-70" />
         {{ record.serverTitle }}
         v{{ record.serverVersion }}
     </a-tag>

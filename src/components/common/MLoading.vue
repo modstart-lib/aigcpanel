@@ -17,7 +17,7 @@ const props = defineProps({
         <div v-if="props.page">
             <div
                 v-for="i in props.blocks"
-                class="bg-gray-100 h-10 rounded-lg mb-5"
+                class="bg-gray-100 dark:bg-white/5 h-10 rounded-lg mb-5"
             ></div>
         </div>
         <div v-else>

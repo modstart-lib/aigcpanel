@@ -58,7 +58,7 @@ const doSubmit = async () => {
 </script>
 
 <template>
-    <div class="rounded-xl shadow border p-4">
+    <div class="surface-card p-4">
         <div class="mb-4 flex items-start">
             <div class="pt-1 w-5">
                 <a-tooltip :content="t('app.videoOrAudioFile')" mini>

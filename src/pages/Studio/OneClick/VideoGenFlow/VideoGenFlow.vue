@@ -6,11 +6,8 @@ import TaskBatchDownloadAction from "../../../../components/Server/TaskBatchDown
 import TaskCancelAction from "../../../../components/Server/TaskCancelAction.vue";
 import TaskDeleteAction from "../../../../components/Server/TaskDeleteAction.vue";
 import TaskDownloadAction from "../../../../components/Server/TaskDownloadAction.vue";
-import TaskDuration from "../../../../components/Server/TaskDuration.vue";
-import TaskTitleField from "../../../../components/Server/TaskTitleField.vue";
 import TextTruncateView from "../../../../components/TextTruncateView.vue";
 import AudioPlayer from "../../../../components/common/AudioPlayer.vue";
-import TaskBizStatus from "../../../../components/common/TaskBizStatus.vue";
 import VideoPlayer from "../../../../components/common/VideoPlayer.vue";
 import { useCheckAll } from "../../../../components/common/check-all";
 import { useTaskRecords } from "../../../../hooks/taskRecords";
@@ -18,8 +15,8 @@ import SoundGenerateFormViewBody from "../../../../pages/Studio/Sound/components
 import VideoGenFormViewBody from "../../../../pages/Studio/Avatar/components/VideoGenFormViewBody.vue";
 import VideoGenFlowCreate from "./components/VideoGenFlowCreate.vue";
 import ListerTop from "../../../../components/common/ListerTop.vue";
-import MEmpty from "../../../../components/common/MEmpty.vue";
 import PageHeader from "../../../../components/PageHeader.vue";
+import TaskCard from "../../../../components/common/TaskCard.vue";
 
 const videoGenFlowCreate = ref<InstanceType<typeof VideoGenFlowCreate> | null>(
     null,
@@ -45,7 +42,7 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
 </script>
 
 <template>
-    <div class="p-5">
+    <div class="p-5 page-content">
         <PageHeader
             :title="$t('app.videoGen')"
             :desc="$t('app.videoGenDesc')"
@@ -80,58 +77,31 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
             </ListerTop>
             <div v-if="total > 0">
                 <div v-for="r in recordsForPage" :key="r.id">
-                    <div
-                        class="rounded-xl shadow border p-4 mt-4 hover:shadow-lg"
-                    >
-                        <div class="flex items-center gap-1">
-                            <div
-                                class="inline-flex items-center bg-blue-100 rounded-full px-2 leading-8 h-8 mr-2"
-                            >
-                                <div class="mr-2 h-8 pt-0.5">
-                                    <a-checkbox v-model="r['_check']" />
-                                </div>
-                                <div class="">
-                                    <TaskTitleField
-                                        :record="r"
-                                        @title-click="
-                                            r['_check'] = !r['_check']
-                                        "
-                                        @update="(v) => (r.title = v)"
-                                    />
-                                </div>
-                            </div>
-                            <div class="flex-grow"></div>
-                            <TaskDuration
-                                :start="r.startTime"
-                                :end="r.endTime"
-                            />
-                            <TaskBizStatus
-                                :status="r.status"
-                                :status-msg="r.statusMsg"
-                            />
-                        </div>
-                        <div class="mt-3 flex gap-1 flex-wrap">
+                    <TaskCard class="mt-3" :record="r">
+                        <div class="flex gap-1 flex-wrap">
                             <ServerNameVersion :record="r" />
                             <VideoGenFormViewBody :data="r.modelConfig" />
                         </div>
                         <div
-                            class="mt-3 flex gap-1 flex-wrap"
+                            class="flex gap-1 flex-wrap"
                             v-if="r.modelConfig.soundGenerate"
                         >
                             <SoundGenerateFormViewBody
                                 :data="r.modelConfig.soundGenerate"
                             />
                         </div>
-                        <div class="pt-4 flex">
+                        <div class="flex">
                             <div class="flex-grow">
-                                <div class="bg-gray-100 rounded-lg p-2 mb-3">
+                                <div
+                                    class="bg-gray-100 dark:bg-white/5 rounded-lg p-2 mb-3"
+                                >
                                     <TextTruncateView
                                         :text="r.modelConfig.text"
                                     />
                                 </div>
                                 <!-- The sound is generated before the video, so show it as
-                                     soon as it exists: if the video step fails the sound
-                                     is still a valid result the user can keep. -->
+                                                                 soon as it exists: if the video step fails the sound
+                                                                 is still a valid result the user can keep. -->
                                 <div
                                     v-if="r.result && r.result.urlSound"
                                     class="flex items-center gap-2"
@@ -152,7 +122,7 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
                             </div>
                             <div class="flex-shrink-0 ml-8">
                                 <div
-                                    class="p-2 rounded shadow bg-gray-300"
+                                    class="p-2 rounded-lg bg-gray-100 dark:bg-white/5"
                                     v-if="
                                         r.status === 'success' && r.result.url
                                     "
@@ -165,20 +135,12 @@ const { isIndeterminate, isAllChecked, onCheckAll, checkRecords } = useCheckAll(
                                 </div>
                             </div>
                         </div>
-                        <div class="pt-4 flex items-center">
-                            <div class="text-gray-400 flex-grow">
-                                <timeago :datetime="r['createdAt'] * 1000" />
-                            </div>
-                            <div class="">
-                                <TaskDownloadAction :record="r" />
-                                <TaskDeleteAction
-                                    :record="r"
-                                    @update="doRefresh"
-                                />
-                                <TaskCancelAction :record="r" />
-                            </div>
-                        </div>
-                    </div>
+                        <template #actions>
+                            <TaskDownloadAction :record="r" />
+                            <TaskDeleteAction :record="r" @update="doRefresh" />
+                            <TaskCancelAction :record="r" />
+                        </template>
+                    </TaskCard>
                 </div>
             </div>
             <m-empty v-else />

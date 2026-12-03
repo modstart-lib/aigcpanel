@@ -19,7 +19,8 @@ const doSelectFile = async () => {
         return;
     }
     const ext = FileUtil.getExt((result || "") as string);
-    if (!props.extensions.includes(ext)) {
+    // 空 extensions 表示不限格式（与 ParamForm 的约定一致），不能把所有文件都拒绝
+    if (props.extensions.length > 0 && !props.extensions.includes(ext)) {
         Dialog.tipError(
             t("hint.selectFileFormat", {
                 extensions: props.extensions.join(","),
