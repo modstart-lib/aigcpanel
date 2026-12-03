@@ -4,14 +4,14 @@ import { t } from "../lang";
 import LongTextTts from "./LongTextTts/LongTextTts.vue";
 import SubtitleTts from "./SubtitleTts/SubtitleTts.vue";
 import SoundReplace from "./SoundReplace/SoundReplace.vue";
-import SoundAsr from "../pages/Tools/Sound/SoundAsr.vue";
+import SoundAsr from "../pages/Studio/Sound/SoundAsr.vue";
 
 import VideoGenFlow from "../pages/Studio/OneClick/VideoGenFlow/VideoGenFlow.vue";
 
 import LongTextTtsIcon from "~icons/mdi/waveform";
 import SubtitleTtsIcon from "~icons/mdi/subtitles";
 import SoundReplaceIcon from "~icons/mdi/microphone-variant";
-import SoundAsrIcon from "~icons/mdi/microphone-outline";
+import SoundAsrIcon from "~icons/mdi/microphone-message";
 
 import VideoGenFlowIcon from "~icons/mdi/video-vintage";
 
@@ -47,16 +47,17 @@ import FfmpegIcon from "~icons/mdi/console";
 import GeneralModelIcon from "~icons/mdi/cube-outline";
 import GeneralComfyUIIcon from "~icons/mdi/workflow-outline";
 
+// 创作 · 声音分组：由模型直接生成或识别声音内容
 export const SoundApps: {
     name: string;
+    titleKey?: string;
     title: string;
+    descriptionKey?: string;
     description: string;
     icon: any;
     color: string;
     component: any;
-}[] = [];
-
-export const SoundToolApps = [
+}[] = [
     {
         name: "SoundAsr",
         titleKey: "voice.recognition",
@@ -64,9 +65,12 @@ export const SoundToolApps = [
         descriptionKey: "desc.recognitionEdit",
         description: t("desc.recognitionEdit"),
         icon: SoundAsrIcon,
-        color: "#f59e0b",
+        color: "#6366f1",
         component: SoundAsr,
     },
+];
+
+export const SoundToolApps = [
     {
         name: "LongTextTts",
         titleKey: "task.longTextToAudio",

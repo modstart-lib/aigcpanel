@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue";
-import SoundAsrForm from "../../../pages/Tools/Sound/components/SoundAsrForm.vue";
+import SoundAsrForm from "../../../pages/Studio/Sound/components/SoundAsrForm.vue";
 import SoundGenerateForm from "../../../pages/Studio/Sound/components/SoundGenerateForm.vue";
 
 const soundAsrForm = ref<InstanceType<typeof SoundAsrForm>>();

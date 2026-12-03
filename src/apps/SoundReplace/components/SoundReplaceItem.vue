@@ -14,7 +14,7 @@ import TaskJobResultStepView from "../../../components/common/TaskJobResultStepV
 import VideoPreviewBox from "../../../components/common/VideoPreviewBox.vue";
 import { TaskRecord, TaskService } from "../../../service/TaskService";
 import { useTaskStore } from "../../../store/modules/task";
-import SoundAsrRecordsEditDialog from "../../../pages/Tools/Sound/components/SoundAsrRecordsEditDialog.vue";
+import SoundAsrRecordsEditDialog from "../../../pages/Studio/Sound/components/SoundAsrRecordsEditDialog.vue";
 import SoundGenerateFormViewBody from "../../../pages/Studio/Sound/components/SoundGenerateFormViewBody.vue";
 import TaskCard from "../../../components/common/TaskCard.vue";
 import TaskCardRow from "../../../components/common/TaskCardRow.vue";

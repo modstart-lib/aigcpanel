@@ -7,10 +7,10 @@ import { TimeUtil } from "../../../../lib/util";
 import ModelGenerateButton, {
     ModelGenerateButtonOptionType,
 } from "../../../../module/Model/ModelGenerateButton.vue";
-import { SoundAsrResultOptimizedPrompt } from "../../../Studio/Sound/components/config/prompt";
-import { SoundGenerateReplaceContent } from "../../../Studio/Sound/components/config/replaceContent";
+import { SoundAsrResultOptimizedPrompt } from "./config/prompt";
+import { SoundGenerateReplaceContent } from "./config/replaceContent";
 import SoundAsrRecordsSubtitlePreviewDialog from "./SoundAsrRecordsSubtitlePreviewDialog.vue";
-import SoundGeneratePreviewBox from "../../../Studio/Sound/components/SoundGeneratePreviewBox.vue";
+import SoundGeneratePreviewBox from "./SoundGeneratePreviewBox.vue";
 
 interface AsrRecord {
     start: number;

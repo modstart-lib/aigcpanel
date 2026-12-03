@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { t } from "../lang";
 import Router from "../router";
-import { GeneralApps, ToolApps } from "../apps/all";
+import { GeneralApps, SoundApps, ToolApps } from "../apps/all";
 import VideoGenFlow from "./Studio/OneClick/VideoGenFlow/VideoGenFlow.vue";
 import Batch from "./Studio/Avatar/Batch.vue";
 import SoundGenerate from "./Studio/Sound/SoundGenerate.vue";
@@ -49,6 +49,7 @@ const groups = computed<{ title: string; apps: StudioApp[] }[]>(() => [
                 color: "#6366f1",
                 component: SoundGenerate,
             },
+            ...(SoundApps as any),
         ],
     },
     {

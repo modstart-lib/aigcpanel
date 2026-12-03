@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import SoundAsrForm from "../../../pages/Tools/Sound/components/SoundAsrForm.vue";
+import SoundAsrForm from "../../../pages/Studio/Sound/components/SoundAsrForm.vue";
 
 const soundAsrForm = ref<InstanceType<typeof SoundAsrForm>>();
 

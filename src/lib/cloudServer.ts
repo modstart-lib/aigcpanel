@@ -56,7 +56,7 @@ const USE_RULES: CloudUseRule[] = [
     {
         functionName: "asr",
         target: {
-            path: "/tool",
+            path: "/video",
             tab: "SoundAsr",
         },
     },

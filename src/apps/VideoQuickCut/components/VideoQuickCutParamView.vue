@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SoundAsrFormView from "../../../pages/Tools/Sound/components/SoundAsrFormView.vue";
+import SoundAsrFormView from "../../../pages/Studio/Sound/components/SoundAsrFormView.vue";
 
 const props = defineProps<{
     data: {

@@ -6,7 +6,7 @@ import {
     FunctionCallNodeProps,
     useFunctionCallNode,
 } from "../../../module/Workflow/nodes/FunctionCall/lib";
-import SoundAsrFormView from "../../../pages/Tools/Sound/components/SoundAsrFormView.vue";
+import SoundAsrFormView from "../../../pages/Studio/Sound/components/SoundAsrFormView.vue";
 import SoundGenerateFormView from "../../../pages/Studio/Sound/components/SoundGenerateFormView.vue";
 import SoundReplaceParamDialog from "../components/SoundReplaceParamDialog.vue";
 

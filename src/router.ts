@@ -39,6 +39,7 @@ const LEGACY_STUDIO_TABS = [
     "ImageToVideo",
     "GeneralModel",
     "GeneralComfyUI",
+    "SoundAsr",
 ];
 
 // watch router change

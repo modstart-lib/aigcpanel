@@ -10,8 +10,8 @@ const tab = ref("");
 
 /**
  * Processing-only tools. Media generation (images / video / general models)
- * now lives in the Studio page; /tool keeps the tools that work on existing
- * files.
+ * and voice recognition live in the Studio page; /tool keeps the tools that
+ * work on existing files.
  */
 const groups = computed(() => [
     { title: t("tool.soundProcessing"), apps: SoundToolApps },
@@ -19,13 +19,17 @@ const groups = computed(() => [
 ]);
 
 const allToolApps = [...SoundToolApps, ...VideoProcessingApps];
+const DEFAULT_TOOL_TAB =
+    (allToolApps[0] as { name: string })?.name || "LongTextTts";
 
 const syncTab = () => {
     const next =
         (Router.currentRoute.value.query.tab as string) ||
         getNavTab("/tool") ||
-        "SoundAsr";
-    tab.value = allToolApps.some((a) => a.name === next) ? next : "SoundAsr";
+        DEFAULT_TOOL_TAB;
+    tab.value = allToolApps.some((a) => a.name === next)
+        ? next
+        : DEFAULT_TOOL_TAB;
 };
 
 watch(tab, (v) => {

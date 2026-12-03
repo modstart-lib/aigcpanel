@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import SoundAsrForm from "../../../pages/Tools/Sound/components/SoundAsrForm.vue";
+import SoundAsrForm from "../../../pages/Studio/Sound/components/SoundAsrForm.vue";
 import SoundGenerateForm from "../../../pages/Studio/Sound/components/SoundGenerateForm.vue";
 import SoundGenerateFormView from "../../../pages/Studio/Sound/components/SoundGenerateFormView.vue";
-import SoundAsrFormView from "../../../pages/Tools/Sound/components/SoundAsrFormView.vue";
+import SoundAsrFormView from "../../../pages/Studio/Sound/components/SoundAsrFormView.vue";
 
 const props = defineProps<{
     node: any;

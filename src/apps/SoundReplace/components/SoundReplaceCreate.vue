@@ -7,7 +7,7 @@ import { t } from "../../../lang";
 import { Dialog } from "../../../lib/dialog";
 import { TaskRecord, TaskService } from "../../../service/TaskService";
 import { useTaskStore } from "../../../store/modules/task";
-import SoundAsrForm from "../../../pages/Tools/Sound/components/SoundAsrForm.vue";
+import SoundAsrForm from "../../../pages/Studio/Sound/components/SoundAsrForm.vue";
 import SoundGenerateForm from "../../../pages/Studio/Sound/components/SoundGenerateForm.vue";
 
 const emit = defineEmits<{

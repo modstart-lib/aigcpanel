@@ -221,7 +221,7 @@ aigcpanel serverCall --server <模型> --function imageToVideo \
 
 > 系统工具的 `--param` 就是任务里的 `modelConfig`，界面上的默认值不会由 CLI 补齐；下面的示例已带上主要默认值，字段含义见 AIGCPanel 使用文档里的对应工具页面。
 
-#### 声音归一化
+#### 音频规范化
 
 ```bash
 aigcpanel tools --name AudioNormal --param '{"file":"/path/to/audio.wav","normalizationPercentage":100}'
