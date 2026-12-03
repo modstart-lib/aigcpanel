@@ -43,7 +43,12 @@ const buildServerInfo = async (server: any): Promise<ServerInfo> => {
  * 直接在主进程调用模型（与 IPC server:callFunction 复用同一套模块缓存），
  * 无需经过渲染进程，直播服务离线也能合成。
  */
-const synthesize = async (voice: any, text: string): Promise<string> => {
+const synthesize = async (
+    voice: any,
+    text: string,
+    // 回填本次使用的模型日志文件（数据目录相对路径），失败时便于定位
+    meta?: { logFile?: string },
+): Promise<string> => {
     const content = voice.content || {};
     if (!content.serverName || !content.serverVersion) {
         throw new Error("VoiceModelMissing");
@@ -89,6 +94,9 @@ const synthesize = async (voice: any, text: string): Promise<string> => {
               config: cloudRecord,
           }
         : await buildServerInfo(server);
+    if (meta) {
+        meta.logFile = serverInfo.logFile;
+    }
     const method = content.type === "clone" ? "soundClone" : "soundTts";
     const id = `live_voice_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
     const data: any =
@@ -184,8 +192,9 @@ router.post(
         const model = `${voice.content.serverName || ""}|${
             voice.content.serverVersion || ""
         }`;
+        const synthesizeMeta: { logFile?: string } = {};
         try {
-            const url = await synthesize(voice, textContent);
+            const url = await synthesize(voice, textContent, synthesizeMeta);
             Log.info("httpserver.liveTts.done", {
                 voiceId,
                 title: record.title,
@@ -206,6 +215,8 @@ router.post(
                 text: textContent.slice(0, 200),
                 cost: Date.now() - startTime,
                 error: String((e && e.message) || e),
+                // 模型日志（数据目录下），失败时按这个路径找模型输出
+                logFile: synthesizeMeta.logFile || "",
             });
             sendJson(res, 500, {
                 code: -1,

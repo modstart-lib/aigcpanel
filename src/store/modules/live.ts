@@ -5,7 +5,11 @@ import { Dialog } from "../../lib/dialog";
 import { mapError } from "../../lib/error";
 import { ObjectUtil } from "../../lib/util";
 import { LiveAvatarService } from "../../service/LiveAvatarService";
-import { liveVoiceProviderName } from "../../service/VoiceService";
+import {
+    liveVoiceProviderName,
+    LiveVoiceService,
+} from "../../service/VoiceService";
+import { voiceContentFingerprint } from "../../lib/voiceFingerprint";
 import { StorageService } from "../../service/StorageService";
 import { LiveStatusType } from "../../types/Live";
 import type { LiveMaterialProblemType } from "../../types/Live";
@@ -604,6 +608,24 @@ export const liveStore = defineStore("live", {
         },
         async start() {
             await this.saveLocalConfig();
+            // 音色内容指纹：直播端用它参与音频缓存 key，音色改绑模型/参数/参考音频后
+            // 旧缓存自动失效，避免继续播出旧声音。
+            let ttsVoiceFingerprint = "";
+            try {
+                if (this.localConfig.config.voiceId) {
+                    const voice = await LiveVoiceService.get(
+                        this.localConfig.config.voiceId,
+                    );
+                    if (voice) {
+                        ttsVoiceFingerprint = voiceContentFingerprint(
+                            voice.content,
+                        );
+                    }
+                }
+            } catch (e) {
+                // 指纹只是缓存标识，读取失败不能挡住开播；直播端会按空指纹退化
+                console.error("live.voiceFingerprint.error", e);
+            }
             // console.log('live.start', this.localConfig)
             const configPost = {
                 id: SCENE_ID,
@@ -629,6 +651,7 @@ export const liveStore = defineStore("live", {
                     ttsProvider: this.activeTtsProvider,
                     ttsProviderParam: this.activeTtsProviderParam,
                     ttsProviderSetting: this.activeTtsProviderSetting,
+                    ttsVoiceFingerprint,
                     eventDefaultUsername:
                         this.localConfig.config.eventDefaultUsername,
                     eventEnterIgnoreSecond:

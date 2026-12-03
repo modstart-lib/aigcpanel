@@ -4,7 +4,12 @@ import {
     ServerFunctionDataType,
     ServerInfo,
 } from "../mapi/server/type";
-import { AigcServerUtil, replaceDeepStrings } from "./util";
+import {
+    AigcServerUtil,
+    extractFailureFromLog,
+    readFileTail,
+    replaceDeepStrings,
+} from "./util";
 import { Files } from "../mapi/file/main";
 import axios from "axios";
 import { Base64 } from "js-base64";
@@ -373,6 +378,34 @@ export const RemoteServer = function (config: any) {
         return path;
     };
 
+    /**
+     * 远程模型没有产出结果时，把远端返回日志里的真实原因带回给调用方。
+     * 与本地模型一致：固定文案「执行失败，请查看模型日志」不便于排查。
+     */
+    this._describeFailure = async function (
+        launcherResult: LauncherResultType,
+    ): Promise<string> {
+        const result = (launcherResult && launcherResult.result) || {};
+        if (result.error) {
+            return String(result.error);
+        }
+        if (result.msg) {
+            return String(result.msg);
+        }
+        const fallback = t("error.runFailedCheckLog");
+        let content = "";
+        try {
+            const logFile = this.ServerInfo && this.ServerInfo.logFile;
+            if (logFile) {
+                const logPath = await this.ServerApi.file.fullPath(logFile);
+                content = readFileTail(logPath);
+            }
+        } catch {
+            // 日志读不到时保持原有提示
+        }
+        const detail = extractFailureFromLog(content);
+        return detail ? `${fallback}: ${detail}` : fallback;
+    };
     this._callFunc = async function (
         data: ServerFunctionDataType,
         configCalculator: (data: ServerFunctionDataType) => Promise<any>,
@@ -480,13 +513,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -519,13 +546,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -560,13 +581,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -598,13 +613,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("records" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     records: launcherResult.result.records,
@@ -632,13 +641,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -671,13 +674,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -705,13 +702,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),
@@ -748,13 +739,7 @@ export const RemoteServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: await downloadUrl(launcherResult.result.url),

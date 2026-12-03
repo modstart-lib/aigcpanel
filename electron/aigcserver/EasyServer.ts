@@ -6,7 +6,7 @@ import {
     ServerFunctionDataType,
     ServerInfo,
 } from "../mapi/server/type";
-import { AigcServerUtil } from "./util";
+import { AigcServerUtil, extractFailureFromLog, readFileTail } from "./util";
 import { createPrepareSupport } from "./prepare";
 import { t } from "../config/lang";
 
@@ -528,6 +528,34 @@ export const EasyServer = function (config: any) {
             );
         }
     };
+    /**
+     * 模型没有产出结果时，把模型运行日志里的真实原因带回给调用方。
+     * 以前只抛固定文案，界面和直播端都看不到模型为什么失败。
+     */
+    this._describeFailure = async function (
+        launcherResult: LauncherResultType,
+    ): Promise<string> {
+        const result = (launcherResult && launcherResult.result) || {};
+        if (result.error) {
+            return String(result.error);
+        }
+        if (result.msg) {
+            return String(result.msg);
+        }
+        const fallback = t("error.runFailedCheckLog");
+        let content = "";
+        try {
+            const logFile = this.ServerInfo && this.ServerInfo.logFile;
+            if (logFile) {
+                const logPath = await this.ServerApi.file.fullPath(logFile);
+                content = readFileTail(logPath);
+            }
+        } catch {
+            // 日志读不到时保持原有提示，不要因为诊断信息再次失败
+        }
+        const detail = extractFailureFromLog(content);
+        return detail ? `${fallback}: ${detail}` : fallback;
+    };
     this._callFunc = async function (
         data: ServerFunctionDataType,
         configCalculator: (data: ServerFunctionDataType) => Promise<any>,
@@ -622,13 +650,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -658,13 +680,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -693,13 +709,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -727,13 +737,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("records" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     records: launcherResult.result.records,
@@ -761,13 +765,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -796,13 +794,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -829,13 +821,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -863,13 +849,7 @@ export const EasyServer = function (config: any) {
                 launcherResult: LauncherResultType,
             ) => {
                 if (!("url" in launcherResult.result)) {
-                    if (launcherResult.result.error) {
-                        throw launcherResult.result.error;
-                    }
-                    if (launcherResult.result.msg) {
-                        throw launcherResult.result.msg;
-                    }
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 return {
                     url: launcherResult.result.url,
@@ -939,7 +919,7 @@ export const EasyServer = function (config: any) {
                         ? resultNames.some((name) => name in result)
                         : !!result.End;
                 if (!succeeded) {
-                    throw t("error.runFailedCheckLog");
+                    throw await this._describeFailure(launcherResult);
                 }
                 // 透传服务端结果 json（含 url/images/files/text/records 等字段）
                 return result;

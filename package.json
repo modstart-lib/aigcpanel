@@ -56,7 +56,9 @@
     "test:download-name": "tsx test/unit/downloadName.test.ts",
     "test:result-files": "tsx test/unit/resultFiles.test.ts",
     "test:comfyui-params": "tsx test/unit/comfyuiWorkflowParams.test.ts",
-    "test:param-value": "tsx test/unit/paramValue.test.ts"
+    "test:param-value": "tsx test/unit/paramValue.test.ts",
+    "test:voice-fingerprint": "tsx test/unit/voiceFingerprint.test.ts",
+    "test:model-log": "tsx test/unit/modelLog.test.ts"
   },
   "devDependencies": {
     "@arco-design/web-vue": "^2.55.3",
