@@ -98,6 +98,23 @@ const EMPTY_LIVE_STATUS = {
     },
 };
 
+const EMPTY_PREHEAT = {
+    running: false,
+    total: 0,
+    done: 0,
+    cached: 0,
+    synthesized: 0,
+    failed: 0,
+    current: "",
+    avgSeconds: 0,
+    etaSeconds: 0,
+    lastError: "",
+    message: "",
+    startedAt: 0,
+    finishedAt: 0,
+    fingerprint: "",
+};
+
 export const liveStore = defineStore("live", {
     state: () => ({
         server: computed(() => {
@@ -125,6 +142,8 @@ export const liveStore = defineStore("live", {
                     [key: string]: any;
                 };
             }[],
+            /** 直播端是否提供语音预热接口；旧版本为 undefined */
+            preheat: undefined as boolean | undefined,
         },
         localConfig: {
             model: "wav2lip" as (typeof liveModels)[number]["value"],
@@ -169,6 +188,8 @@ export const liveStore = defineStore("live", {
         dismissedErrorId: "",
         liveStatusTimer: undefined as any,
         liveStatus: ObjectUtil.clone(EMPTY_LIVE_STATUS),
+        preheat: ObjectUtil.clone(EMPTY_PREHEAT),
+        preheatTimer: undefined as any,
         liveRuntime: {
             liveMonitorEvent: null as any,
         },
@@ -254,6 +275,13 @@ export const liveStore = defineStore("live", {
                 localConfig.config?.liveMonitorUrl ||
                 this.localConfig.config.liveMonitorUrl;
             await this.statusUpdate();
+            // 直播模型可能已经自动启动：拉一次能力与预热进度，刷新页面后能接着看
+            if (this.available) {
+                await this.configUpdate();
+                if (this.serverConfig.preheat === true) {
+                    await this.preheatStatusUpdate();
+                }
+            }
         },
         async saveLocalConfig() {
             await $mapi.storage.set(
@@ -264,6 +292,11 @@ export const liveStore = defineStore("live", {
         },
         async onKnowledgeUpdate() {
             if (this.status !== "running") {
+                // 预热只在停止时跑；知识库改了，预热快照就旧了
+                if (this.preheat.running) {
+                    await this.preheatStop();
+                    Dialog.tipSuccess(t("live.preheatStoppedByKnowledge"));
+                }
                 return;
             }
             Dialog.tipSuccess(t("live.knowledgeUpdateHint"));
@@ -392,7 +425,16 @@ export const liveStore = defineStore("live", {
             const res = await this.apiRequest("config", {});
             let ttsProviders: any[] = [];
             if (0 === res.code) {
-                ttsProviders = res.data.ttsProviders;
+                ttsProviders = res.data.ttsProviders || [];
+                this.serverConfig.preheat = res.data.preheat === true;
+                if (this.serverConfig.preheat !== true) {
+                    // 切到不支持预热的模型（或降级）时清掉残留状态，
+                    // 否则卡片会停在「预热中」，开播时还会对不存在的接口发一次 stop
+                    this.resetPreheat();
+                }
+            } else {
+                // 拉取失败时不要误判成“不支持”，保持未知
+                this.serverConfig.preheat = undefined;
             }
             for (const server of serverStore.records) {
                 if (server.status !== EnumServerStatus.RUNNING) {
@@ -482,9 +524,10 @@ export const liveStore = defineStore("live", {
             }
             return { counts, problems };
         },
-        async buildData() {
+        async buildData(ttsOnly: boolean = false) {
             const avatars: any[] = [];
-            if (this.localConfig.mode === "avatar") {
+            // 预热只需要音色 + 话术，不要求形象/内容视频
+            if (this.localConfig.mode === "avatar" && !ttsOnly) {
                 const liveAvatar = await LiveAvatarService.get(
                     this.localConfig.avatar.avatarId,
                 );
@@ -504,7 +547,7 @@ export const liveStore = defineStore("live", {
                 return s.content.enable;
             });
             const flowVideos: any[] = [];
-            if (this.localConfig.video.enable) {
+            if (this.localConfig.video.enable && !ttsOnly) {
                 for (const s of knowledgeList) {
                     if (s.content.type !== "flowVideo") {
                         continue;
@@ -606,8 +649,8 @@ export const liveStore = defineStore("live", {
                 Dialog.tipSuccess(t("live.knowledgeUpdated"));
             }
         },
-        async start() {
-            await this.saveLocalConfig();
+        async buildSceneConfig(options?: { ttsOnly?: boolean }) {
+            const ttsOnly = !!options?.ttsOnly;
             // 音色内容指纹：直播端用它参与音频缓存 key，音色改绑模型/参数/参考音频后
             // 旧缓存自动失效，避免继续播出旧声音。
             let ttsVoiceFingerprint = "";
@@ -626,8 +669,7 @@ export const liveStore = defineStore("live", {
                 // 指纹只是缓存标识，读取失败不能挡住开播；直播端会按空指纹退化
                 console.error("live.voiceFingerprint.error", e);
             }
-            // console.log('live.start', this.localConfig)
-            const configPost = {
+            return {
                 id: SCENE_ID,
                 model: this.localConfig.model,
                 avatar: {
@@ -657,8 +699,146 @@ export const liveStore = defineStore("live", {
                     eventEnterIgnoreSecond:
                         this.localConfig.config.eventEnterIgnoreSecond,
                 },
-                data: await this.buildData(),
+                data: await this.buildData(ttsOnly),
             };
+        },
+        async currentVoiceFingerprint() {
+            try {
+                if (!this.localConfig.config.voiceId) {
+                    return "";
+                }
+                const voice = await LiveVoiceService.get(
+                    this.localConfig.config.voiceId,
+                );
+                return voice ? voiceContentFingerprint(voice.content) : "";
+            } catch {
+                return "";
+            }
+        },
+        resetPreheat() {
+            if (this.preheatTimer) {
+                clearTimeout(this.preheatTimer);
+                this.preheatTimer = undefined;
+            }
+            this.preheat = ObjectUtil.clone(EMPTY_PREHEAT);
+        },
+        applyPreheat(data: any) {
+            if (!data) {
+                return;
+            }
+            this.preheat.running = !!data.running;
+            this.preheat.total = Number(data.total) || 0;
+            this.preheat.done = Number(data.done) || 0;
+            this.preheat.cached = Number(data.cached) || 0;
+            this.preheat.synthesized = Number(data.synthesized) || 0;
+            this.preheat.failed = Number(data.failed) || 0;
+            this.preheat.current = data.current || "";
+            this.preheat.avgSeconds = Number(data.avgSeconds) || 0;
+            this.preheat.etaSeconds = Number(data.etaSeconds) || 0;
+            this.preheat.lastError = data.lastError || "";
+            this.preheat.message = data.message || "";
+            this.preheat.startedAt = Number(data.startedAt) || 0;
+            this.preheat.finishedAt = Number(data.finishedAt) || 0;
+        },
+        preheatSchedule() {
+            if (this.preheatTimer) {
+                clearTimeout(this.preheatTimer);
+            }
+            this.preheatTimer = setTimeout(this.preheatStatusUpdate, 2000);
+        },
+        async preheatStatusUpdate() {
+            if (this.preheatTimer) {
+                clearTimeout(this.preheatTimer);
+                this.preheatTimer = undefined;
+            }
+            let res: any;
+            try {
+                res = await this.apiRequest("scene/preheat/status", {
+                    sceneId: SCENE_ID,
+                });
+            } catch {
+                return;
+            }
+            if (!res || res.code) {
+                return;
+            }
+            this.applyPreheat(res.data);
+            if (!this.preheat.running) {
+                return;
+            }
+            // 音色内容在预热期间被改动：旧指纹的缓存开播不会命中，停掉并提示
+            if (this.preheat.fingerprint) {
+                const fingerprint = await this.currentVoiceFingerprint();
+                if (fingerprint && fingerprint !== this.preheat.fingerprint) {
+                    await this.preheatStop();
+                    Dialog.tipError(t("live.preheatVoiceChanged"));
+                    return;
+                }
+            }
+            this.preheatSchedule();
+        },
+        async preheatStart() {
+            if (!this.available) {
+                Dialog.tipError(t("live.preheatStartModel"));
+                return;
+            }
+            if (this.serverConfig.preheat !== true) {
+                Dialog.tipError(t("live.preheatUnsupported"));
+                return;
+            }
+            if (["running", "starting", "stopping"].includes(this.status)) {
+                Dialog.tipError(t("live.preheatStopLiveFirst"));
+                return;
+            }
+            if (!this.localConfig.config.voiceId) {
+                Dialog.tipError(t("live.materialMissingVoice"));
+                return;
+            }
+            const counts = await this.knowledgeMaterialCounts();
+            if (!counts.flowTalk) {
+                Dialog.tipError(t("live.materialMissingFlowTalk"));
+                return;
+            }
+            let scene: any;
+            try {
+                scene = await this.buildSceneConfig({ ttsOnly: true });
+            } catch (e) {
+                Dialog.tipError(mapError(e));
+                return;
+            }
+            const res = await this.apiRequest("scene/preheat", { scene });
+            if (res.code) {
+                Dialog.tipError(res.msg || t("common.failed"));
+                return;
+            }
+            this.preheat.fingerprint = scene.config?.ttsVoiceFingerprint || "";
+            this.applyPreheat(res.data);
+            if (this.preheat.running) {
+                this.preheatSchedule();
+            }
+        },
+        async preheatStop() {
+            if (this.preheatTimer) {
+                clearTimeout(this.preheatTimer);
+                this.preheatTimer = undefined;
+            }
+            try {
+                const res = await this.apiRequest("scene/preheat/stop", {
+                    sceneId: SCENE_ID,
+                });
+                if (!res.code) {
+                    this.applyPreheat(res.data);
+                }
+            } catch {
+                // 网络异常时保留本地状态，下一次轮询会刷新
+            }
+        },
+        async start() {
+            await this.saveLocalConfig();
+            if (this.preheat.running) {
+                await this.preheatStop();
+            }
+            const configPost = await this.buildSceneConfig();
             const configPostContent = JSON.stringify(configPost, null, 2);
             await $mapi.file.write("data-live-last.json", configPostContent);
             this.status = "starting";
