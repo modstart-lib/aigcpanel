@@ -494,7 +494,7 @@
     "hint.defaultUsernameDesc": "用户名为表情等不可识别字符时默认值",
     "hint.inputPrompt": "请输入生成图像的提示",
     "hint.inputReplyContent": "请输入回复内容",
-    "hint.multipleKeywords": "多个关键词使用,分割",
+    "hint.multipleKeywords": "弹幕包含任意一个即触发；多个一行一个，或用逗号分隔，如：户外,露营",
     "hint.multipleWordsComma": "多个词语请用英文逗号分隔",
     "hint.selectPresetResolution": "选择预设分辨率",
     "hint.selectSoundDriver": "请选择声音驱动",

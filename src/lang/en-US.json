@@ -494,7 +494,7 @@
     "hint.defaultUsernameDesc": "Default value when username contains unrecognizable characters like emojis",
     "hint.inputPrompt": "Please enter image generation prompt",
     "hint.inputReplyContent": "Please enter reply content",
-    "hint.multipleKeywords": "Multiple keywords separated by comma",
+    "hint.multipleKeywords": "Triggers when a comment contains any of them; one per line or comma-separated, e.g. outdoor,camping",
     "hint.multipleWordsComma": "Multiple words separated by English comma",
     "hint.selectPresetResolution": "Select preset resolution",
     "hint.selectSoundDriver": "Please select voice driver",
