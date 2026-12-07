@@ -1,6 +1,7 @@
 import { TaskService } from "../service/TaskService";
 import { useServerStore } from "../store/modules/server";
 import { TaskBiz } from "../store/modules/task";
+import { asrRecordsFromSeconds } from "../lib/asr";
 
 const serverStore = useServerStore();
 
@@ -21,6 +22,13 @@ export const SoundAsr: TaskBiz = {
         });
         if (res.code) {
             throw res.msg || "SoundAsr run fail";
+        }
+        if (res.data.type === "success") {
+            // Model services report record times in seconds; everything after
+            // this point (storage, editor, srt export) works in milliseconds.
+            res.data.data.records = asrRecordsFromSeconds(
+                res.data.data.records || [],
+            );
         }
         switch (res.data.type) {
             case "success":

@@ -186,6 +186,19 @@ Call a model function. Returns a `taskId` asynchronously.
 }
 ```
 
+**Example (speech recognition):**
+
+```json
+{
+  "server": "aigcpanel-server-funasr|2.0.1",
+  "function": "asr",
+  "param": {
+    "audio": "/path/to/audio.wav",
+    "param": { "language": "zh" }
+  }
+}
+```
+
 **Example (ComfyUI workflow):**
 
 ```json
@@ -262,6 +275,34 @@ Query the task result with long polling (about 60 seconds; returns `pending` on 
 
 ```json
 { "code": 0, "data": { "status": "error", "error": "reason" } }
+```
+
+**Speech recognition result:**
+
+For a successful `asr` task, `data.data` holds the per-sentence `records`. The two pairs of `start`/`end` differ: the outer ones are the task start/end in Unix milliseconds; inside `records` they are positions in the audio, also in **milliseconds** (model services report seconds; the app converts when the result comes in).
+
+```json
+{
+  "code": 0,
+  "data": {
+    "status": "success",
+    "result": {
+      "code": 0,
+      "msg": "ok",
+      "data": {
+        "type": "success",
+        "start": 1714300000000,
+        "end": 1714300005000,
+        "data": {
+          "records": [
+            { "start": 0, "end": 3240, "text": "Hello, welcome to AIGCPanel" }
+          ],
+          "percent": 100
+        }
+      }
+    }
+  }
+}
 ```
 
 **Response example (paused, waiting for confirmation):**

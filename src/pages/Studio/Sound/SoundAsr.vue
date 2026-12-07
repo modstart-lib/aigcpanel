@@ -20,6 +20,7 @@ import { t } from "../../../lang";
 import { Dialog } from "../../../lib/dialog";
 import { formatSRTTime } from "../../../lib/srt";
 import { DownloadUtil } from "../../../lib/util";
+import { ffprobeGetMediaDuration } from "../../../lib/ffprobe";
 import { TaskRecord, TaskService } from "../../../service/TaskService";
 import SoundAsrCreate from "./components/SoundAsrCreate.vue";
 import SoundAsrRecordsEditDialog from "./components/SoundAsrRecordsEditDialog.vue";
@@ -85,6 +86,28 @@ const onEditSave = async (taskId: number, records: AsrRecord[]) => {
     await TaskService.update(taskId, { result: { records } });
     Dialog.tipSuccess(t("common.saveSuccess"));
     await doRefresh();
+};
+
+// The editor needs the source audio and its length: the audio for playback, the
+// length to fill the trailing blank segment. Neither is stored on the task, so
+// probe the file the recognition ran on; a moved or deleted file only costs the
+// playback, the editor still opens.
+const onEditResult = async (record: TaskRecord) => {
+    const audio = record.modelConfig?.audio || "";
+    let duration = 0;
+    if (audio && (await window.$mapi.file.exists(audio))) {
+        try {
+            duration = await ffprobeGetMediaDuration(audio, true);
+        } catch (e) {
+            duration = 0;
+        }
+    }
+    soundAsrRecordsEditDialog.value?.edit(
+        record.id as any,
+        record.result?.records || [],
+        audio,
+        duration,
+    );
 };
 </script>
 
@@ -193,12 +216,7 @@ const onEditSave = async (taskId: number, records: AsrRecord[]) => {
                             >
                                 <a-button
                                     class="mr-2"
-                                    @click="
-                                        soundAsrRecordsEditDialog?.edit(
-                                            r.id as any,
-                                            r.result.records,
-                                        )
-                                    "
+                                    @click="onEditResult(r)"
                                     :title="$t('task.editResult')"
                                 >
                                     <template #icon>

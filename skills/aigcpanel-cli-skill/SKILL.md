@@ -106,7 +106,7 @@ aigcpanel serverCall --server server-demo --function soundTts --text "你好世�
 # 语音合成（名称+版本，明确指定）
 aigcpanel serverCall --server server-demo|1.1.0 --function soundTts --text "你好世界"
 
-# 语音识别
+# 语音识别（结果里的 records 是逐句结果，start/end 单位毫秒）
 aigcpanel serverCall --server server-demo|1.1.0 --function asr --audio /path/to/a.wav
 
 # 文生图

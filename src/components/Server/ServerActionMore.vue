@@ -5,6 +5,10 @@ import { t } from "../../lang";
 import { Dialog } from "../../lib/dialog";
 import { OfflineAuth } from "../../lib/offlineAuth";
 import { sleep } from "../../lib/util";
+import {
+    findModelVoiceUsage,
+    formatModelVoiceUsage,
+} from "../../service/ModelVoiceUsage";
 import { useServerStore } from "../../store/modules/server";
 import {
     EnumServerStatus,
@@ -23,6 +27,15 @@ const emit = defineEmits({
 
 const doDelete = async () => {
     const record = props.record;
+    // 被音色占用时直接拦下，避免用户确认后才看到错误
+    const voiceUsage = await findModelVoiceUsage(record);
+    if (voiceUsage.total > 0) {
+        await Dialog.alertError(
+            formatModelVoiceUsage(voiceUsage),
+            t("error.serverVoiceInUseTitle"),
+        );
+        return;
+    }
     await Dialog.confirm(
         t("model.deleteConfirm", {
             title: record.title,
@@ -36,6 +49,11 @@ const doDelete = async () => {
     } catch (e: any) {
         Dialog.loadingOff();
         const msg = String(e?.message || e);
+        // store 层兜底：确认后占用关系可能刚发生变化
+        if (e?.code === "VoiceInUseError") {
+            await Dialog.alertError(msg, t("error.serverVoiceInUseTitle"));
+            return;
+        }
         Dialog.tipError(
             msg === "PreparingStatusError"
                 ? t("error.serverPreparingDelete")

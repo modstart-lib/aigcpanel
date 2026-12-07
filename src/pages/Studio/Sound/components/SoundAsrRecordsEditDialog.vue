@@ -257,9 +257,11 @@ const onTimeUpdate = () => {
 };
 
 // 滑动条变化
-const onSliderChange = (value: number) => {
+// Arco's slider reports a tuple when the range prop is used; this one is single.
+const onSliderChange = (value: number | [number, number]) => {
+    const seconds = Array.isArray(value) ? value[0] : value;
     if (mediaRef.value) {
-        mediaRef.value.currentTime = value;
+        mediaRef.value.currentTime = seconds;
     }
 };
 
@@ -472,8 +474,12 @@ const onRecordSelect = (index: number, event: MouseEvent) => {
 };
 
 // 复选框变化
-const onCheckboxChange = (index: number, checked: boolean) => {
-    if (checked) {
+const onCheckboxChange = (
+    index: number,
+    checked: boolean | (string | number | boolean)[],
+) => {
+    const isChecked = Array.isArray(checked) ? checked.length > 0 : !!checked;
+    if (isChecked) {
         if (!selectedIndexes.value.includes(index)) {
             selectedIndexes.value.push(index);
         }
@@ -490,6 +496,8 @@ const aiIndex = ref(0);
 const aiOption: ModelGenerateButtonOptionType = {
     mode: "repeat",
     promptDefault: SoundAsrResultOptimizedPrompt,
+    // No system prompt for this action; the task prompt carries the rules.
+    promptSystem: "",
     onStart: async () => {
         console.log("AI优化开始");
         aiIndex.value = 0;

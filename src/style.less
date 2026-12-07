@@ -386,4 +386,10 @@ body[data-theme="dark"] {
     border-color: transparent !important;
 }
 
+// loading 叠加禁用时 Arco 的 40% 白纱会盖在禁用文字上（约 1.8:1），
+// 转圈已经能表达加载中，去掉遮罩让禁用文字回到可辨识的对比度
+.arco-btn.arco-btn-disabled.arco-btn-loading::before {
+    opacity: 0;
+}
+
 /////////// arco end ///////////

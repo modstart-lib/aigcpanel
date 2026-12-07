@@ -1,5 +1,7 @@
 import StorageMain from "../storage/main";
+import { Log } from "../log/main";
 import Files from "../file/main";
+import { migrateAsrTaskStorage } from "../../../src/lib/asr";
 
 const versions = [
     {
@@ -439,6 +441,24 @@ const versions = [
             await db.execute(
                 `CREATE INDEX IF NOT EXISTS idx_data_task_group ON data_task (groupId)`,
             );
+        },
+    },
+    {
+        version: 18,
+        up: async (db: DB) => {
+            // Recognition results used to be stored in the unit the model
+            // reports (seconds) while every reader treats them as
+            // milliseconds. Convert the raw model output and the copies that
+            // still match it, so old tasks render, edit and export with the
+            // right timings. See src/lib/asr.ts for the details.
+            try {
+                await migrateAsrTaskStorage(db);
+            } catch (e) {
+                // Never keep the app from starting because of this data
+                // conversion: the transaction has already rolled everything
+                // back, so the old tasks simply keep the timings they had.
+                Log.error("DB.Migrate.asrUnit", e);
+            }
         },
     },
 ];

@@ -100,6 +100,8 @@ const EMPTY_LIVE_STATUS = {
 
 const EMPTY_PREHEAT = {
     running: false,
+    /** 已点「开始预热」、等待服务端响应（首次启动要加载语音模型，可能几十秒） */
+    starting: false,
     total: 0,
     done: 0,
     cached: 0,
@@ -778,43 +780,68 @@ export const liveStore = defineStore("live", {
             this.preheatSchedule();
         },
         async preheatStart() {
-            if (!this.available) {
-                Dialog.tipError(t("live.preheatStartModel"));
+            // 服务端首次启动预热要加载语音模型，响应可能要几十秒；
+            // 期间按钮必须立刻进入「启动中」并忽略重复点击，否则会堆出多次预热请求。
+            if (this.preheat.starting || this.preheat.running) {
                 return;
             }
-            if (this.serverConfig.preheat !== true) {
-                Dialog.tipError(t("live.preheatUnsupported"));
-                return;
-            }
-            if (["running", "starting", "stopping"].includes(this.status)) {
-                Dialog.tipError(t("live.preheatStopLiveFirst"));
-                return;
-            }
-            if (!this.localConfig.config.voiceId) {
-                Dialog.tipError(t("live.materialMissingVoice"));
-                return;
-            }
-            const counts = await this.knowledgeMaterialCounts();
-            if (!counts.flowTalk) {
-                Dialog.tipError(t("live.materialMissingFlowTalk"));
-                return;
-            }
-            let scene: any;
+            this.preheat.starting = true;
             try {
-                scene = await this.buildSceneConfig({ ttsOnly: true });
+                if (!this.available) {
+                    Dialog.tipError(t("live.preheatStartModel"));
+                    return;
+                }
+                if (this.serverConfig.preheat !== true) {
+                    Dialog.tipError(t("live.preheatUnsupported"));
+                    return;
+                }
+                if (["running", "starting", "stopping"].includes(this.status)) {
+                    Dialog.tipError(t("live.preheatStopLiveFirst"));
+                    return;
+                }
+                if (!this.localConfig.config.voiceId) {
+                    Dialog.tipError(t("live.materialMissingVoice"));
+                    return;
+                }
+                const counts = await this.knowledgeMaterialCounts();
+                if (!counts.flowTalk) {
+                    Dialog.tipError(t("live.materialMissingFlowTalk"));
+                    return;
+                }
+                let scene: any;
+                try {
+                    scene = await this.buildSceneConfig({ ttsOnly: true });
+                } catch (e) {
+                    Dialog.tipError(mapError(e));
+                    return;
+                }
+                const res = await this.apiRequest("scene/preheat", { scene });
+                if (!res || res.code) {
+                    const msg = res?.msg || t("common.failed");
+                    Dialog.tipError(msg);
+                    // 请求失败不代表服务端没开始（例如响应丢失），拉一次状态对齐；
+                    // 确认没在跑再在卡片上保留失败原因，避免覆盖服务端的真实状态
+                    await this.preheatStatusUpdate().catch(() => {});
+                    if (!this.preheat.running) {
+                        this.preheat.lastError = msg;
+                    }
+                    return;
+                }
+                this.preheat.fingerprint =
+                    scene.config?.ttsVoiceFingerprint || "";
+                this.applyPreheat(res.data);
+                if (this.preheat.running) {
+                    this.preheatSchedule();
+                }
             } catch (e) {
-                Dialog.tipError(mapError(e));
-                return;
-            }
-            const res = await this.apiRequest("scene/preheat", { scene });
-            if (res.code) {
-                Dialog.tipError(res.msg || t("common.failed"));
-                return;
-            }
-            this.preheat.fingerprint = scene.config?.ttsVoiceFingerprint || "";
-            this.applyPreheat(res.data);
-            if (this.preheat.running) {
-                this.preheatSchedule();
+                const msg = mapError(e);
+                Dialog.tipError(msg);
+                await this.preheatStatusUpdate().catch(() => {});
+                if (!this.preheat.running) {
+                    this.preheat.lastError = msg;
+                }
+            } finally {
+                this.preheat.starting = false;
             }
         },
         async preheatStop() {

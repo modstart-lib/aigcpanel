@@ -188,6 +188,19 @@ Api-Token: <你的Token>
 }
 ```
 
+**请求示例（语音识别）：**
+
+```json
+{
+  "server": "aigcpanel-server-funasr|2.0.1",
+  "function": "asr",
+  "param": {
+    "audio": "/path/to/audio.wav",
+    "param": { "language": "zh" }
+  }
+}
+```
+
 **请求示例（ComfyUI 工作流）：**
 
 ```json
@@ -264,6 +277,34 @@ Api-Token: <你的Token>
 
 ```json
 { "code": 0, "data": { "status": "error", "error": "错误原因" } }
+```
+
+**语音识别的结果：**
+
+`asr` 任务成功时，`data.data` 里是逐句结果 `records`。注意两处 `start`/`end` 含义不同：外层的 `start`/`end` 是任务开始/结束的毫秒时间戳；`records` 里的 `start`/`end` 是音频内的位置，单位也是**毫秒**（模型服务返回的是秒，软件在结果进来时就换算好了）。
+
+```json
+{
+  "code": 0,
+  "data": {
+    "status": "success",
+    "result": {
+      "code": 0,
+      "msg": "ok",
+      "data": {
+        "type": "success",
+        "start": 1714300000000,
+        "end": 1714300005000,
+        "data": {
+          "records": [
+            { "start": 0, "end": 3240, "text": "你好，欢迎使用 AIGCPanel" }
+          ],
+          "percent": 100
+        }
+      }
+    }
+  }
+}
 ```
 
 **返回示例（暂停，等待人工确认）：**

@@ -195,7 +195,7 @@ aigcpanel tools --name <工具类型> --param '{"参数名":"值",...}'
 # 语音合成
 aigcpanel serverCall --server <模型> --function soundTts --text "你好世界"
 
-# 语音识别
+# 语音识别（结果里的 records 是逐句结果，start/end 单位毫秒）
 aigcpanel serverCall --server <模型> --function asr --audio /path/to/audio.wav
 
 # 数字人合成

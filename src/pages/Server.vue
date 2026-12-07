@@ -240,6 +240,42 @@ onMounted(() => {
         await serverStore.refresh();
         return { ok: true };
     });
+    // 测试专用：新建一条不与音色关联的模型记录（验证正常删除仍可用）
+    testActionSet("Server.addForTest", async (params: any) => {
+        const name = `test-model-${params?.suffix || Date.now()}`;
+        await serverStore.add({
+            key: `${name}|1.0.0`,
+            name,
+            title: params?.title || "测试模型",
+            version: "1.0.0",
+            type: EnumServerType.LOCAL_DIR,
+            functions: [],
+            autoStart: false,
+        } as any);
+        return { ok: true, key: `${name}|1.0.0` };
+    });
+    // 测试专用：走与界面相同的删除逻辑，返回是否删除及拦截原因
+    testActionSet("Server.delete", async (params: any) => {
+        const record = serverStore.records.find(
+            (r) =>
+                r.key === params?.key ||
+                (r.name === params?.name &&
+                    (!params?.version || r.version === params.version)),
+        );
+        if (!record) {
+            return { deleted: false, error: "ModelNotFound" };
+        }
+        try {
+            await serverStore.delete(record);
+            return { deleted: true };
+        } catch (e: any) {
+            return {
+                deleted: false,
+                code: e?.code || "",
+                error: String(e?.message || e),
+            };
+        }
+    });
     // comfyui 类型模型：启动 / 停止 / 查看（供测试与外部调用）
     testActionSet("Server.comfyui.start", async (params: any) => {
         const record = serverStore.records.find(
@@ -324,6 +360,8 @@ onUnmounted(() => {
         "Server.addLocal.submit",
         "Server.list",
         "Server.clearAllForTest",
+        "Server.addForTest",
+        "Server.delete",
     ]);
     
 });

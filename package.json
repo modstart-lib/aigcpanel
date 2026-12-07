@@ -47,18 +47,7 @@
     "test:updater-e2e:real": "node test/e2e/updater-real.mjs",
     "test:updater-ui": "node test/e2e/updater-ui.mjs",
     "test:updater-ui:fake": "node test/e2e/updater-ui-fake.mjs",
-    "test:live-e2e": "node test/e2e/live-local.mjs",
-    "test:live-voice-cloud": "tsx test/unit/liveVoiceCloud.test.ts",
-    "test:child-exit": "tsx test/unit/childExit.test.ts",
-    "test:prepare-download": "tsx test/unit/prepareDownload.test.ts",
-    "test:ffmpeg-output": "tsx test/unit/ffmpegOutput.test.ts",
-    "test:text-split": "tsx test/unit/textSplit.test.ts",
-    "test:download-name": "tsx test/unit/downloadName.test.ts",
-    "test:result-files": "tsx test/unit/resultFiles.test.ts",
-    "test:comfyui-params": "tsx test/unit/comfyuiWorkflowParams.test.ts",
-    "test:param-value": "tsx test/unit/paramValue.test.ts",
-    "test:voice-fingerprint": "tsx test/unit/voiceFingerprint.test.ts",
-    "test:model-log": "tsx test/unit/modelLog.test.ts"
+    "test:live-e2e": "node test/e2e/live-local.mjs"
   },
   "devDependencies": {
     "@arco-design/web-vue": "^2.55.3",

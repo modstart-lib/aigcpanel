@@ -15,6 +15,10 @@ import {
     summarizePrepareDisks,
 } from "../../lib/prepareDownload";
 import { TimeUtil, wait } from "../../lib/util";
+import {
+    findModelVoiceUsage,
+    formatModelVoiceUsage,
+} from "../../service/ModelVoiceUsage";
 import { StorageService } from "../../service/StorageService";
 import { TaskService, TaskRecord } from "../../service/TaskService";
 import {
@@ -1111,6 +1115,14 @@ export const serverStore = defineStore("server", {
                 return;
             }
             const record = this.records[index];
+            // 被音色占用时禁止删除：先告诉用户具体是哪些音色，
+            // 避免删掉后音色无法合成（直播与数字人都会用到）。
+            const voiceUsage = await findModelVoiceUsage(record);
+            if (voiceUsage.total > 0) {
+                const error: any = new Error(formatModelVoiceUsage(voiceUsage));
+                error.code = "VoiceInUseError";
+                throw error;
+            }
             // 权重下载中禁止删除（先暂停下载）。
             // 注意：autoStart 模型的 record.status 恒为 RUNNING，必须看 runtime 状态，
             // 并以主进程实际运行状态为准，避免「正在下载还能删掉」。
