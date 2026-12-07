@@ -198,6 +198,19 @@ body[data-theme="dark"] {
     color: var(--color-text-menu-active);
 }
 
+// 二级菜单图标：统一跟随文字（常规中性灰 / 选中品牌蓝），不再逐条指定色相
+.menu-item-icon {
+    color: #6b7280;
+}
+
+body[data-theme="dark"] .menu-item-icon {
+    color: #9ca3af;
+}
+
+.menu-item-active .menu-item-icon {
+    color: var(--color-text-menu-active);
+}
+
 // 浅色主题下提升辅助灰字对比度（text-gray-400 在浅底约 2.5:1 → #6b7280 约 4.8:1）
 // 暗色主题保持不变（Tailwind gray-400 在深底约 7:1）
 body:not([data-theme="dark"]) {

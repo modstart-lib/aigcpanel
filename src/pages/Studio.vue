@@ -22,7 +22,6 @@ type StudioApp = {
     titleKey?: string;
     title?: string;
     icon: any;
-    color?: string;
     component: any;
 };
 
@@ -39,14 +38,12 @@ const groups = computed<{ title: string; apps: StudioApp[] }[]>(() => [
                 name: "voice",
                 titleKey: "soundVoice.title",
                 icon: VoiceIcon,
-                color: "#6366f1",
                 component: Voice,
             },
             {
                 name: "soundGenerate",
                 titleKey: "voice.synthesis",
                 icon: SoundIcon,
-                color: "#6366f1",
                 component: SoundGenerate,
             },
             ...(SoundApps as any),
@@ -59,28 +56,24 @@ const groups = computed<{ title: string; apps: StudioApp[] }[]>(() => [
                 name: "videoTemplate",
                 titleKey: "avatar.avatar",
                 icon: AvatarIcon,
-                color: "#3b82f6",
                 component: VideoTemplate,
             },
             {
                 name: "videoGen",
                 titleKey: "avatar.synthesis",
                 icon: VideoGenIcon,
-                color: "#3b82f6",
                 component: VideoGen,
             },
             {
                 name: "VideoGenFlow",
                 titleKey: "avatar.oneClickSynthesis",
                 icon: FlowIcon,
-                color: "#f59e0b",
                 component: VideoGenFlow,
             },
             {
                 name: "batch",
                 titleKey: "batch.title",
                 icon: BatchIcon,
-                color: "#0d9488",
                 component: Batch,
             },
         ],
@@ -159,8 +152,7 @@ watch(() => Router.currentRoute.value.query.tab, syncTab);
                         <div class="text-base truncate flex items-center">
                             <component
                                 :is="app.icon"
-                                class="w-5 h-5 mr-1 flex-shrink-0"
-                                :style="app.color ? { color: app.color } : {}"
+                                class="menu-item-icon w-5 h-5 mr-1 flex-shrink-0"
                             />
                             {{ app.titleKey ? t(app.titleKey) : app.title }}
                         </div>

@@ -93,12 +93,7 @@ const dynamicComponent = computed(() => {
                                         ? s.icon
                                         : undefined
                                 "
-                                class="w-5 h-5 mr-1 object-contain flex-shrink-0"
-                                :style="
-                                    typeof s.icon === 'string'
-                                        ? {}
-                                        : { color: s.color }
-                                "
+                                class="menu-item-icon w-5 h-5 mr-1 object-contain flex-shrink-0"
                             />
                             {{ t(s.titleKey) }}
                         </div>
