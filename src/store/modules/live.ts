@@ -194,6 +194,10 @@ export const liveStore = defineStore("live", {
         preheatTimer: undefined as any,
         liveRuntime: {
             liveMonitorEvent: null as any,
+            /** 监控窗口回传的监听状态（未登录、平台不提供聊天等） */
+            liveMonitorStatus: null as any,
+            /** 已弹过错误提示的 code+msg，避免同一原因反复弹 */
+            liveMonitorStatusTipKey: "",
         },
         liveDataUpdateTimer: undefined as any,
     }),
@@ -919,6 +923,26 @@ export const liveStore = defineStore("live", {
         },
         onMonitorBroadcast(data: any) {
             // console.log('MonitorEvent', JSON.stringify(data))
+            // 监控窗口的监听状态：未登录、平台不提供聊天等，直接显示在直播界面
+            if (data.type === "Status") {
+                const status = (data as any).data || {};
+                this.liveRuntime.liveMonitorStatus = status;
+                if (status.code === "LoginRequired") {
+                    const tipKey = `${status.code}|${status.msg || ""}`;
+                    if (this.liveRuntime.liveMonitorStatusTipKey !== tipKey) {
+                        this.liveRuntime.liveMonitorStatusTipKey = tipKey;
+                        Dialog.tipError(
+                            status.hint
+                                ? `${status.msg}：${status.hint}`
+                                : status.msg || "",
+                        );
+                    }
+                } else {
+                    // 登录恢复或其他状态后，同一原因再次出现时仍要提示
+                    this.liveRuntime.liveMonitorStatusTipKey = "";
+                }
+                return;
+            }
             this.liveRuntime.liveMonitorEvent = data;
             // {"type":"Comment","data":{"source":"douyin","username":"老*****","content":"111"}}
             StorageService.add("LiveEvent", {
@@ -946,6 +970,9 @@ export const liveStore = defineStore("live", {
                 return;
             }
             await this.saveLocalConfig();
+            // 新的监听窗口重新开始，清掉上一次的监听状态与提示去重记录
+            this.liveRuntime.liveMonitorStatus = null;
+            this.liveRuntime.liveMonitorStatusTipKey = "";
             window.__page.offBroadcast("MonitorEvent", this.onMonitorBroadcast);
             window.__page.onBroadcast("MonitorEvent", this.onMonitorBroadcast);
             await $mapi.app.windowOpen("monitor", {

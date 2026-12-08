@@ -110,6 +110,9 @@ watch(web, (newVal) => {
             if ("status" === type) {
                 pageStatusType.value = data.type;
                 pageStatusMsg.value = data.msg;
+                // 把完整的 status 负载广播给主应用，未登录/平台不提供聊天等
+                // 原因要显示在直播界面，而不是只留在监控窗口里
+                window.__page.ipcSend("MonitorEvent", "Status", data);
             } else if ("event" === type) {
                 pageStatusType.value = "info";
                 // {"type":"Enter","data":{"source":"douyin","username":"啊龟 ","content":"来了"}}
