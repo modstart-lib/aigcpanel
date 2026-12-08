@@ -613,28 +613,7 @@ Delete test workflows (names starting with `_test_` or equal to the default new-
 
 ---
 
-### Live
-
-#### POST /api/live/tts
-
-Synthesize text with a live voice and return the local absolute path of the audio.
-
-**Request body:**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| voiceId | string/number | Live voice ID (required) |
-| text | string | Text to synthesize (required) |
-
-**Response example:**
-
-```json
-{ "code": 0, "data": { "url": "/path/to/output.wav" } }
-```
-
-Returns 404 `VoiceNotFound` when the voice does not exist.
-
----
+{{LIVE_API_DOC}}
 
 ### Documentation
 

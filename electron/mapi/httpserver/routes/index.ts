@@ -5,7 +5,7 @@ import workflowRoutes from "./workflow";
 import toolsRoutes from "./tools";
 import uploadRoutes from "./upload";
 import fileRoutes from "./file";
-import liveRoutes from "./live";
+
 
 const router = Router();
 
@@ -15,6 +15,6 @@ router.use("/api/workflow", workflowRoutes);
 router.use("/api/tools", toolsRoutes);
 router.use("/api/upload", uploadRoutes);
 router.use("/api/file", fileRoutes);
-router.use("/api/live", liveRoutes);
+
 
 export default router;

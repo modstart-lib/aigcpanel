@@ -5,6 +5,7 @@ import MarkdownDocViewer from "../common/MarkdownDocViewer.vue";
 import apiDocContent from "../../docs/api-doc.md?raw";
 import apiDocContentEn from "../../docs/api-doc.en.md?raw";
 
+
 const apiDocVisible = ref(false);
 
 // 当前语言
@@ -12,9 +13,11 @@ const currentLocale = ref("zh-CN");
 
 // 根据当前语言选择文档内容
 const docContent = computed(() => {
-    return currentLocale.value.startsWith("en")
-        ? apiDocContentEn
-        : apiDocContent;
+    const isEn = currentLocale.value.startsWith("en");
+    let content = isEn ? apiDocContentEn : apiDocContent;
+    // 直播接口是 Pro 版能力：Open 版没有该接口，文档里也不保留这一段
+    
+    return content.replace("{{LIVE_API_DOC}}", "");
 });
 
 // Server status

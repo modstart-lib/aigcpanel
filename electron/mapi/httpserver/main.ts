@@ -14,6 +14,7 @@ import apiRouter from "./routes/index";
 import docHtml from "./doc.html?raw";
 import docMd from "./doc.md?raw";
 import docMdEn from "./doc.en.md?raw";
+
 import { sendJson } from "./utils";
 
 let servers: http.Server[] = [];
@@ -139,7 +140,10 @@ const createApp = (port: number, apiToken: string, lanEnabled: boolean) => {
         const displayHost =
             reqHost || (lanEnabled ? getLanAddress() : LOOPBACK);
         const displayPort = reqPort || String(port);
-        const md = lang === "en" ? docMdEn : docMd;
+        let md = lang === "en" ? docMdEn : docMd;
+        // 直播接口是 Pro 版能力：Open 版没有该路由，文档里也不保留这一段
+        
+        md = md.replace("{{LIVE_API_DOC}}", "");
         const mdRendered = marked(md, { breaks: true, gfm: true }) as string;
         const title =
             lang === "en"

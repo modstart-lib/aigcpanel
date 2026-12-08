@@ -615,28 +615,7 @@ curl -X POST \
 
 ---
 
-### 直播
-
-#### POST /api/live/tts
-
-使用直播音色把文本合成为音频，返回音频的本地绝对路径。
-
-**请求体：**
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| voiceId | string/number | 直播音色 ID（必填） |
-| text | string | 要合成的文本（必填） |
-
-**返回示例：**
-
-```json
-{ "code": 0, "data": { "url": "/path/to/output.wav" } }
-```
-
-音色不存在返回 404 `VoiceNotFound`。
-
----
+{{LIVE_API_DOC}}
 
 ### 文档
 
