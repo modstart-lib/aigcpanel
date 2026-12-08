@@ -22,13 +22,19 @@ const props = defineProps<{
 
 <template>
     <div class="task-card" :class="record?._check ? 'task-card-checked' : ''">
-        <div class="flex items-center gap-2 min-w-0">
+        <!--
+            The title absorbs all shrinking (`flex-1`), while duration / status
+            keep their size as one tail group. Before, duration and status were
+            separate shrinkable items: on a narrow card they were squeezed below
+            their content width and the nowrap badge painted outside the card.
+        -->
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
             <a-checkbox
                 v-if="!dialog && !plain"
                 v-model="record['_check']"
                 class="flex-shrink-0"
             />
-            <div class="flex-grow min-w-0 text-sm font-medium">
+            <div class="flex-1 min-w-0 text-sm font-medium">
                 <div v-if="plain" class="truncate">{{ record.title }}</div>
                 <TaskTitleField
                     v-else
@@ -38,16 +44,20 @@ const props = defineProps<{
                     @update="(v) => (record.title = v)"
                 />
             </div>
-            <TaskDuration
-                v-if="record.startTime"
-                :start="record.startTime"
-                :end="record.endTime"
-            />
-            <slot name="status-extra" />
-            <TaskBizStatus
-                :status="record.status"
-                :status-msg="record.statusMsg"
-            />
+            <div
+                class="flex flex-wrap items-center justify-end gap-2 flex-shrink-0 ml-auto max-w-full"
+            >
+                <TaskDuration
+                    v-if="record.startTime"
+                    :start="record.startTime"
+                    :end="record.endTime"
+                />
+                <slot name="status-extra" />
+                <TaskBizStatus
+                    :status="record.status"
+                    :status-msg="record.statusMsg"
+                />
+            </div>
         </div>
         <div v-if="$slots.default" class="mt-2 space-y-2">
             <slot />
