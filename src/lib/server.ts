@@ -245,6 +245,7 @@ export const serverTextToImage = async (
     const res = await serverStore.call(serverInfo, "textToImage", {
         id: serverStore.generateTaskId(biz, bizId),
         result: result,
+        comfyuiName: textToImage.comfyuiName,
         param: textToImage.param,
         prompt: prompt,
     });
@@ -319,6 +320,7 @@ export const serverImageToImage = async (
     const res = await serverStore.call(serverInfo, "imageToImage", {
         id: serverStore.generateTaskId(biz, bizId),
         result: result,
+        comfyuiName: imageToImage.comfyuiName,
         param: imageToImage.param,
         prompt: prompt,
         image: image,
@@ -389,6 +391,7 @@ export const serverTextToVideo = async (
     const res = await serverStore.call(serverInfo, "textToVideo", {
         id: serverStore.generateTaskId(biz, bizId),
         result: result,
+        comfyuiName: textToVideo.comfyuiName,
         param: textToVideo.param,
         prompt: prompt,
     });
@@ -463,6 +466,7 @@ export const serverImageToVideo = async (
     const res = await serverStore.call(serverInfo, "imageToVideo", {
         id: serverStore.generateTaskId(biz, bizId),
         result: result,
+        comfyuiName: imageToVideo.comfyuiName,
         param: imageToVideo.param,
         prompt: prompt,
         images: images,

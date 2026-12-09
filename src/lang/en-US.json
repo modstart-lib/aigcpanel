@@ -202,6 +202,7 @@
     "error.comfyuiNoAsrWorkflow": "ComfyUI service has no built-in speech recognition workflow",
     "error.comfyuiNoSoundCloneWorkflow": "ComfyUI service has no built-in voice cloning workflow",
     "error.comfyuiNoSoundTtsWorkflow": "ComfyUI service has no built-in sound synthesis workflow",
+    "error.comfyuiWorkflowMissing": "No ComfyUI workflow selected. Please choose a workflow for the model and retry.",
     "error.comfyuiServiceExited": "The service has exited before the task completed, please retry",
     "error.comfyuiTaskNoResult": "Task timed out or produced no result on stdout",
     "error.comfyuiStartFailed": "Model service failed to start: {msg}",

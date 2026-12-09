@@ -10,6 +10,7 @@ import { EncodeUtil } from "../lib/util";
 import { t } from "../config/lang";
 import { createPrepareSupport } from "./prepare";
 import { normalizeWorkflowParams } from "./comfyuiParam";
+import { buildComfyuiImageCallConfig } from "./comfyuiCallConfig";
 
 
 /**
@@ -647,99 +648,58 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
                 currentTaskId = "";
             }
         },
-        // 文生图：通过 param.comfyuiName 选择工作流（prompt 由平台端独立传入）
+        // 文生图：通过 comfyuiName 选择工作流（prompt 由平台端独立传入）
         textToImage: async function (data: any) {
             return this._callFunc(
                 data,
-                async (data: any) => {
-                    const param = data.param || {};
-                    return {
-                        id: data.id,
-                        mode: "local",
-                        modelConfig: {
-                            type: "comfyuiWorkflow",
-                            comfyuiName:
-                                param.comfyuiName || "textToImageSd15Demo",
-                            param: Object.assign(
-                                { prompt: data.prompt },
-                                param,
-                            ),
-                        },
-                    };
-                },
+                async (data: any) =>
+                    buildComfyuiImageCallConfig(
+                        "textToImage",
+                        data,
+                        t("error.comfyuiWorkflowMissing"),
+                    ),
                 this._resultUrlCalculator,
             );
         },
 
-        // 图生图：通过 param.comfyuiName 选择工作流（prompt + image 由平台端独立传入）
+        // 图生图：通过 comfyuiName 选择工作流（prompt + image 由平台端独立传入）
         imageToImage: async function (data: any) {
             return this._callFunc(
                 data,
-                async (data: any) => {
-                    const param = data.param || {};
-                    return {
-                        id: data.id,
-                        mode: "local",
-                        modelConfig: {
-                            type: "comfyuiWorkflow",
-                            comfyuiName:
-                                param.comfyuiName || "imageToImageSd15Demo",
-                            images: data.image ? [data.image] : [],
-                            param: Object.assign(
-                                { prompt: data.prompt },
-                                param,
-                            ),
-                        },
-                    };
-                },
+                async (data: any) =>
+                    buildComfyuiImageCallConfig(
+                        "imageToImage",
+                        data,
+                        t("error.comfyuiWorkflowMissing"),
+                    ),
                 this._resultUrlCalculator,
             );
         },
 
-        // 文生视频：通过 param.comfyuiName 选择工作流（prompt 由平台端独立传入）
+        // 文生视频：通过 comfyuiName 选择工作流（prompt 由平台端独立传入）
         textToVideo: async function (data: any) {
             return this._callFunc(
                 data,
-                async (data: any) => {
-                    const param = data.param || {};
-                    return {
-                        id: data.id,
-                        mode: "local",
-                        modelConfig: {
-                            type: "comfyuiWorkflow",
-                            comfyuiName: param.comfyuiName || "minimaxH3",
-                            param: Object.assign(
-                                { prompt: data.prompt },
-                                param,
-                            ),
-                        },
-                    };
-                },
+                async (data: any) =>
+                    buildComfyuiImageCallConfig(
+                        "textToVideo",
+                        data,
+                        t("error.comfyuiWorkflowMissing"),
+                    ),
                 this._resultUrlCalculator,
             );
         },
 
-        // 图生视频：通过 param.comfyuiName 选择工作流（prompt + images 由平台端独立传入）
+        // 图生视频：通过 comfyuiName 选择工作流（prompt + images 由平台端独立传入）
         imageToVideo: async function (data: any) {
             return this._callFunc(
                 data,
-                async (data: any) => {
-                    const param = data.param || {};
-                    return {
-                        id: data.id,
-                        mode: "local",
-                        modelConfig: {
-                            type: "comfyuiWorkflow",
-                            comfyuiName:
-                                param.comfyuiName || "imageToVideoMiniMaxDemo",
-                            images: data.images || [],
-                            param: Object.assign(
-                                { prompt: data.prompt },
-                                param,
-                            ),
-                        },
-                    };
-                },
+                async (data: any) =>
+                    buildComfyuiImageCallConfig(
+                        "imageToVideo",
+                        data,
+                        t("error.comfyuiWorkflowMissing"),
+                    ),
                 this._resultUrlCalculator,
             );
         },
