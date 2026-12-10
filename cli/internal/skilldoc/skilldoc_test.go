@@ -8,8 +8,8 @@ import (
 func TestLoadParsesEmbeddedGuide(t *testing.T) {
 	doc := Load()
 
-	if doc.Name != "aigcpanel-cli-skill" {
-		t.Errorf("Name = %q, want aigcpanel-cli-skill", doc.Name)
+	if doc.Name != "aigcpanel-cli" {
+		t.Errorf("Name = %q, want aigcpanel-cli", doc.Name)
 	}
 	if doc.Description == "" {
 		t.Error("Description is empty")

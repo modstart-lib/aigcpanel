@@ -6,15 +6,23 @@ AIGCPanel CLI 是一个命令行工具，可通过终端直接调用模型服务
 
 ## 安装
 
-CLI 工具位于 AIGCPanel 安装目录的 `bin/` 子目录中。
+打开应用 **设置 → CLI 工具**，点击「安装到系统」：
 
-### macOS
+- **macOS**：软链接到 `/usr/local/bin/aigcpanel`，首次安装需要输入管理员密码；
+- **Linux**：软链接到 `~/.local/bin/aigcpanel`；
+- **Windows**：在 `%LOCALAPPDATA%\AIGCPanel\bin` 创建目录链接（不可用时复制 `aigcpanel.exe`）。
+
+安装后如果终端提示找不到 `aigcpanel`，按设置页给出的提示把安装目录加入 PATH，或参考下面的手动命令。设置页的「卸载」只移除命令本身，不会删除模型、任务和已下载的文件。
+
+### 手动安装（可选）
+
+#### macOS
 
 ```bash
 sudo ln -sf /Applications/AIGCPanel.app/Contents/Resources/bin/aigcpanel /usr/local/bin/aigcpanel
 ```
 
-### Linux
+#### Linux
 
 ```bash
 mkdir -p ~/.local/bin
@@ -27,7 +35,7 @@ ln -sf /path/to/aigcpanel/resources/bin/aigcpanel ~/.local/bin/aigcpanel
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-### Windows
+#### Windows
 
 将工具路径所在目录添加到系统 PATH 环境变量：
 右键「此电脑」→ 属性 → 高级系统设置 → 环境变量 → 在 Path 中添加上方目录路径

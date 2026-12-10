@@ -149,6 +149,18 @@ const getAutoLaunch = async (options?: {}) => {
     return ipcRenderer.invoke("app:getAutoLaunch", options);
 };
 
+const cliStatus = async () => {
+    return ipcRenderer.invoke("app:cliStatus");
+};
+
+const cliInstall = async () => {
+    return ipcRenderer.invoke("app:cliInstall");
+};
+
+const cliUninstall = async () => {
+    return ipcRenderer.invoke("app:cliUninstall");
+};
+
 export const AppsRender = {
     isDarkMode,
     resourcePathResolve,
@@ -183,6 +195,9 @@ export const AppsRender = {
     collect,
     setAutoLaunch,
     getAutoLaunch,
+    cliStatus,
+    cliInstall,
+    cliUninstall,
     shell: appIndex.shell,
     spawnShell: appIndex.spawnShell,
     spawnBinary: appIndex.spawnBinary,

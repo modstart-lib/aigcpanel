@@ -159,6 +159,9 @@ type DefsMapi = {
         collect: (options?: {}) => Promise<any>;
         setAutoLaunch: (enable: boolean, options?: {}) => Promise<boolean>;
         getAutoLaunch: (options?: {}) => Promise<boolean>;
+        cliStatus: () => Promise<CliStatusInfo>;
+        cliInstall: () => Promise<CliActionResult>;
+        cliUninstall: () => Promise<CliActionResult>;
     };
     config: {
         get: (key: string, defaultValue: any = null) => Promise<any>;
@@ -582,6 +585,32 @@ type DefsMapi = {
 };
 
 declare global {
+    type CliInstallKind = "symlink" | "junction" | "copy";
+
+    type CliStatusInfo = {
+        platform: "win" | "osx" | "linux";
+        binPath: string;
+        binExists: boolean;
+        installed: boolean;
+        targetMatches: boolean;
+        target: string;
+        kind: CliInstallKind;
+        location: {
+            kind: CliInstallKind;
+            path: string;
+            dir: string;
+        };
+        inPath: boolean;
+        pathHint: string;
+    };
+
+    type CliActionResult = {
+        ok: boolean;
+        code?: string;
+        message?: string;
+        status?: CliStatusInfo;
+    };
+
     interface Window {
         __page: DefsPage;
         $mapi: DefsMapi;

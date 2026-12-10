@@ -1,6 +1,6 @@
 // Package skilldoc embeds the usage guide printed by `aigcpanel skill`.
 //
-// The embedded SKILL.md is generated from skills/aigcpanel-cli-skill/SKILL.md
+// The embedded SKILL.md is generated from skills/aigcpanel-cli/SKILL.md
 // by `make sync-skill`; edit the source file, never the copy.
 package skilldoc
 

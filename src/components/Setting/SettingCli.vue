@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { t } from "../../lang";
 import { testActionSet, testActionUnset } from "../../utils/test";
 import MarkdownDocViewer from "../common/MarkdownDocViewer.vue";
@@ -7,370 +7,355 @@ import cliDocContent from "../../docs/cli-doc.md?raw";
 
 const platform = window.$mapi.app.platformName() as "win" | "osx" | "linux";
 
-const cliBinPath = ref("");
-const symlinkTarget = "/usr/local/bin/aigcpanel";
-const localBinTarget = "~/.local/bin/aigcpanel";
-
-const installStatus = ref<"idle" | "loading" | "done" | "error">("idle");
-const installMsg = ref("");
-const isInstalled = ref(false);
+const status = ref<CliStatusInfo | null>(null);
+const statusError = ref("");
+const loadingStatus = ref(false);
+const busy = ref<"" | "install" | "uninstall">("");
+const actionMsg = ref("");
+const actionTone = ref<"" | "success" | "error">("");
 const docVisible = ref(false);
+const demo = ref<{ binPath: string; location: string } | null>(null);
 
-const cliToolsDocs: Array<{ biz: string; title: string; example: string }> = [
-    {
-        biz: "SoundGenerate",
-        title: "语音合成",
-        example: `aigcpanel tools --name SoundGenerate --param '{"text":"你好世界"}'`,
-    },
-    {
-        biz: "SoundAsr",
-        title: "语音识别",
-        example: `aigcpanel tools --name SoundAsr --param '{"file":"/path/to/audio.wav"}'`,
-    },
-    {
-        biz: "VideoGen",
-        title: "数字人合成",
-        example: `aigcpanel tools --name VideoGen --param '{"text":"欢迎使用"}'`,
-    },
-    {
-        biz: "VideoGenFlow",
-        title: "视频生成流",
-        example: `aigcpanel tools --name VideoGenFlow --param '{"text":"欢迎使用"}'`,
-    },
-    {
-        biz: "LongTextTts",
-        title: "长文本转音频",
-        example: `aigcpanel tools --name LongTextTts --param '{"text":"这是一段较长的文本内容"}'`,
-    },
-    {
-        biz: "SubtitleTts",
-        title: "字幕转音频",
-        example: `aigcpanel tools --name SubtitleTts --param '{"file":"/path/to/subtitle.srt"}'`,
-    },
-    {
-        biz: "SoundReplace",
-        title: "声音替换",
-        example: `aigcpanel tools --name SoundReplace --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "TextToImage",
-        title: "文生图",
-        example: `aigcpanel tools --name TextToImage --param '{"prompt":"美丽的山水风景"}'`,
-    },
-    {
-        biz: "ImageToImage",
-        title: "图生图",
-        example: `aigcpanel tools --name ImageToImage --param '{"file":"/path/to/image.png","prompt":"油画风格"}'`,
-    },
-    {
-        biz: "AudioNormal",
-        title: "声音归一化",
-        example: `aigcpanel tools --name AudioNormal --param '{"file":"/path/to/audio.wav"}'`,
-    },
-    {
-        biz: "Ffmpeg",
-        title: "Ffmpeg处理",
-        example: `aigcpanel tools --name Ffmpeg --param '{"file":"/path/to/input.mp4"}'`,
-    },
-    {
-        biz: "MediaFormatConvert",
-        title: "媒体格式转换",
-        example: `aigcpanel tools --name MediaFormatConvert --param '{"file":"/path/to/video.mp4","targetFormat":"mp4"}'`,
-    },
-    {
-        biz: "VideoBackground",
-        title: "视频背景",
-        example: `aigcpanel tools --name VideoBackground --param '{"file":"/path/to/video.mp4","image":"/path/to/bg.png"}'`,
-    },
-    {
-        biz: "VideoBackgroundReplace",
-        title: "更换视频背景",
-        example: `aigcpanel tools --name VideoBackgroundReplace --param '{"video":"/path/to/green.mp4","image":"/path/to/bg.png","keyColor":"#00FF00","similarity":0.3,"blend":0.1}'`,
-    },
-    {
-        biz: "VideoCompress",
-        title: "视频压缩",
-        example: `aigcpanel tools --name VideoCompress --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "VideoKeepPart",
-        title: "视频片段删除/保留",
-        example: `aigcpanel tools --name VideoKeepPart --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "VideoMark",
-        title: "视频标注",
-        example: `aigcpanel tools --name VideoMark --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "VideoMerge",
-        title: "视频合并",
-        example: `aigcpanel tools --name VideoMerge --param '{"file":"/path/to/video1.mp4","file2":"/path/to/video2.mp4"}'`,
-    },
-    {
-        biz: "VideoMergeAudio",
-        title: "视频添加音频",
-        example: `aigcpanel tools --name VideoMergeAudio --param '{"file":"/path/to/video.mp4","audio":"/path/to/audio.wav"}'`,
-    },
-    {
-        biz: "VideoMergeImage",
-        title: "片头片尾图片",
-        example: `aigcpanel tools --name VideoMergeImage --param '{"file":"/path/to/video.mp4","image":"/path/to/image.png"}'`,
-    },
-    {
-        biz: "VideoQuickCut",
-        title: "快速剪辑",
-        example: `aigcpanel tools --name VideoQuickCut --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "VideoSizeConvert",
-        title: "视频尺寸转换",
-        example: `aigcpanel tools --name VideoSizeConvert --param '{"file":"/path/to/video.mp4","targetWidth":1280,"targetHeight":720}'`,
-    },
-    {
-        biz: "VideoSpeed",
-        title: "视频变速",
-        example: `aigcpanel tools --name VideoSpeed --param '{"file":"/path/to/video.mp4","speed":1.5}'`,
-    },
-    {
-        biz: "VideoSpeedPart",
-        title: "视频片段变速",
-        example: `aigcpanel tools --name VideoSpeedPart --param '{"file":"/path/to/video.mp4"}'`,
-    },
-    {
-        biz: "VideoSubtitle",
-        title: "视频添加字幕",
-        example: `aigcpanel tools --name VideoSubtitle --param '{"file":"/path/to/video.mp4","subtitle":"/path/to/subtitle.srt"}'`,
-    },
-    {
-        biz: "VideoZoom",
-        title: "视频片段放大",
-        example: `aigcpanel tools --name VideoZoom --param '{"file":"/path/to/video.mp4"}'`,
-    },
-];
-
-onMounted(async () => {
-    if (platform !== "win") {
-        cliBinPath.value =
-            await window.$mapi.app.resourcePathResolve("bin/aigcpanel");
-        await checkInstalled();
-    } else {
-        cliBinPath.value =
-            await window.$mapi.app.resourcePathResolve("bin/aigcpanel.exe");
+const displayBinPath = computed(
+    () => demo.value?.binPath || status.value?.binPath || "",
+);
+const displayLocation = computed(
+    () => demo.value?.location || status.value?.location.path || "",
+);
+const canInstall = computed(
+    () => !!status.value?.binExists && !loadingStatus.value,
+);
+const installedOk = computed(
+    () => !!status.value?.installed && !!status.value?.targetMatches,
+);
+const installedStale = computed(
+    () => !!status.value?.installed && !status.value?.targetMatches,
+);
+const showPathHint = computed(
+    () =>
+        !!status.value?.installed &&
+        !status.value.inPath &&
+        !!status.value.pathHint,
+);
+const displayLocationLabel = computed(() =>
+    status.value?.installed ? t("cli.installLocation") : t("cli.willInstallTo"),
+);
+const installLabel = computed(() => {
+    if (busy.value === "install") {
+        return t("cli.installing");
     }
-    testActionSet("Setting.setCliPathDemo", (arg?: any) => {
-        const home = arg?.home || "/Users/demo";
-        cliBinPath.value =
-            platform === "win"
-                ? `C:\\demo\\aigcpanel\\resources\\bin\\aigcpanel.exe`
-                : `${home}/aigcpanel/resources/bin/aigcpanel`;
-    });
+    return status.value?.installed ? t("cli.reinstall") : t("cli.install");
 });
-onBeforeUnmount(() => {
-    testActionUnset("Setting.setCliPathDemo");
-});
+const uninstallConfirmText = computed(() =>
+    t("cli.uninstallConfirmPath", {
+        path: displayLocation.value,
+    }),
+);
 
-async function checkInstalled() {
-    try {
-        const { stdout } = await window.$mapi.app.shell(
-            "which aigcpanel 2>/dev/null || echo ''",
-        );
-        isInstalled.value = stdout.trim().length > 0;
-    } catch {
-        isInstalled.value = false;
+let actionTimer: ReturnType<typeof setTimeout> | null = null;
+
+function setAction(tone: "" | "success" | "error", message: string) {
+    if (actionTimer) {
+        clearTimeout(actionTimer);
+        actionTimer = null;
+    }
+    actionTone.value = tone;
+    actionMsg.value = message;
+    if (tone === "success" && message) {
+        actionTimer = setTimeout(() => {
+            actionMsg.value = "";
+            actionTone.value = "";
+        }, 5000);
     }
 }
 
-const doInstall = async () => {
-    installStatus.value = "loading";
-    installMsg.value = "";
+async function refresh() {
+    loadingStatus.value = true;
+    statusError.value = "";
     try {
-        if (platform === "osx") {
-            await window.$mapi.app.shell(
-                `osascript -e 'do shell script "ln -sf \\"${cliBinPath.value}\\" ${symlinkTarget}" with administrator privileges'`,
-            );
-            installMsg.value = t("cli.installedTo", { path: symlinkTarget });
-        } else if (platform === "linux") {
-            await window.$mapi.app.shell(
-                `mkdir -p "$HOME/.local/bin" && ln -sf "${cliBinPath.value}" "$HOME/.local/bin/aigcpanel"`,
-            );
-            installMsg.value = t("cli.installedTo", {
-                path: "~/.local/bin/aigcpanel",
-            });
-        }
-        installStatus.value = "done";
-        isInstalled.value = true;
+        status.value = await window.$mapi.app.cliStatus();
     } catch (e: any) {
-        installStatus.value = "error";
-        installMsg.value = e.stderr || e.message || t("cli.installFailed");
+        statusError.value = e?.message || String(e);
+    } finally {
+        loadingStatus.value = false;
     }
-};
+}
+
+function errorText(ret: CliActionResult): string {
+    switch (ret.code) {
+        case "CLI_NOT_FOUND":
+            return t("cli.binMissing");
+        case "ADMIN_CANCELED":
+            return t("cli.adminCanceled");
+        case "LINK_CONFLICT":
+            return t("cli.linkConflict");
+        case "LINK_FOREIGN":
+            return t("cli.linkForeign");
+        case "PERMISSION_DENIED":
+            return t("cli.permissionDenied");
+        default:
+            return ret.message || t("cli.installFailed");
+    }
+}
+
+async function doInstall() {
+    busy.value = "install";
+    setAction("", "");
+    try {
+        const ret = await window.$mapi.app.cliInstall();
+        if (ret.ok) {
+            if (ret.status) {
+                status.value = ret.status;
+            }
+            setAction(
+                "success",
+                ret.status?.inPath
+                    ? t("cli.installSuccess")
+                    : t("cli.installSuccessNoPath"),
+            );
+        } else {
+            setAction("error", errorText(ret));
+        }
+    } catch (e: any) {
+        setAction("error", e?.message || String(e));
+    } finally {
+        busy.value = "";
+    }
+}
+
+async function doUninstall() {
+    busy.value = "uninstall";
+    setAction("", "");
+    try {
+        const ret = await window.$mapi.app.cliUninstall();
+        if (ret.ok) {
+            if (ret.status) {
+                status.value = ret.status;
+            }
+            setAction("success", t("cli.uninstallSuccess"));
+        } else {
+            setAction("error", errorText(ret));
+        }
+    } catch (e: any) {
+        setAction("error", e?.message || String(e));
+    } finally {
+        busy.value = "";
+    }
+}
+
+onMounted(async () => {
+    await refresh();
+    testActionSet("Setting.setCliPathDemo", (arg?: any) => {
+        const home = arg?.home || "/Users/demo";
+        demo.value = {
+            binPath:
+                platform === "win"
+                    ? `C:\\demo\\aigcpanel\\resources\\bin\\aigcpanel.exe`
+                    : `${home}/aigcpanel/resources/bin/aigcpanel`,
+            location:
+                platform === "win"
+                    ? `C:\\Users\\demo\\AppData\\Local\\AIGCPanel\\bin`
+                    : platform === "osx"
+                      ? "/usr/local/bin/aigcpanel"
+                      : `${home}/.local/bin/aigcpanel`,
+        };
+    });
+});
+
+onBeforeUnmount(() => {
+    if (actionTimer) {
+        clearTimeout(actionTimer);
+    }
+    testActionUnset("Setting.setCliPathDemo");
+});
 </script>
 
 <template>
     <div>
-        <!-- macOS / Linux -->
-        <template v-if="platform !== 'win'">
-            <div class="flex mb-3">
-                <div class="w-24 flex-shrink-0">{{ $t("cli.toolPath") }}</div>
-                <div
-                    class="flex-grow text-gray-500 break-all text-sm leading-6"
-                >
-                    {{ cliBinPath || $t("common.loadingDots") }}
-                </div>
+        <div class="flex mb-3">
+            <div class="w-24 flex-shrink-0">{{ $t("cli.toolPath") }}</div>
+            <div class="flex-grow text-gray-500 break-all text-sm leading-6">
+                {{ displayBinPath || $t("common.loadingDots") }}
             </div>
-            <div class="flex mb-3">
-                <div class="w-24 flex-shrink-0">
-                    {{ $t("cli.usageInstructions") }}
-                </div>
-                <div class="flex-grow">
-                    <div class="text-sm text-gray-500 mb-2">
-                        {{ $t("cli.usageDesc") }}
-                        <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded"
-                            >aigcpanel</code
-                        >
-                    </div>
-                    <div
-                        class="bg-gray-100 dark:bg-gray-800 rounded p-3 text-sm font-mono space-y-1"
-                    >
-                        <div class="text-gray-400"># 查看版本</div>
-                        <div>aigcpanel version</div>
-                        <div class="mt-2 text-gray-400">
-                            # 查看已安装模型列表
-                        </div>
-                        <div>aigcpanel serverList</div>
-                        <div class="mt-2 text-gray-400">
-                            # 调用工具（以视频压缩为例）
-                        </div>
-                        <div>
-                            aigcpanel tools --name VideoCompress --param
-                            '{"file":"/path/to/video.mp4"}'
-                        </div>
-                        <div class="mt-2 text-gray-400">
-                            # 调用工具（以语音合成为例）
-                        </div>
-                        <div>
-                            aigcpanel tools --name SoundGenerate --param
-                            '{"text":"你好"}'
-                        </div>
-                    </div>
-                    <div class="mt-3 text-sm text-gray-500">
-                        {{ $t("cli.installLocation") }}：
-                        <template v-if="platform === 'osx'">
-                            <code
-                                class="bg-gray-100 dark:bg-gray-700 px-1 rounded"
-                                >{{ symlinkTarget }}</code
-                            >{{ $t("cli.requiresAdminPassword") }}
-                        </template>
-                        <template v-else>
-                            <code
-                                class="bg-gray-100 dark:bg-gray-700 px-1 rounded"
-                                >{{ localBinTarget }}</code
-                            >
-                            <span class="ml-2">{{
-                                $t("cli.pathHintLinux")
-                            }}</span>
-                        </template>
-                    </div>
-                    <div class="mt-3">
-                        <a-button @click="docVisible = true">
-                            <template #icon><icon-file /></template>
-                            查看完整文档
-                        </a-button>
-                    </div>
-                </div>
-            </div>
-            <div class="flex mb-3 items-center">
-                <div class="w-24 flex-shrink-0">
-                    {{ $t("cli.installSection") }}
-                </div>
-                <div class="flex items-center gap-3">
-                    <a-button
-                        type="primary"
-                        :loading="installStatus === 'loading'"
-                        :disabled="!cliBinPath"
-                        @click="doInstall"
-                    >
-                        <template #icon><icon-link /></template>
-                        {{
-                            isInstalled
-                                ? $t("cli.reinstall")
-                                : $t("cli.install")
-                        }}
-                    </a-button>
-                    <span
-                        v-if="installStatus === 'done'"
-                        class="text-green-600 text-sm"
-                    >
-                        <icon-check-circle /> {{ installMsg }}
+        </div>
+
+        <div class="flex mb-3">
+            <div class="w-24 flex-shrink-0">{{ $t("cli.installSection") }}</div>
+            <div class="flex-grow">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span v-if="statusError" class="text-sm text-red-500">
+                        <icon-close-circle />
+                        {{ $t("cli.statusUnknown") }}
                     </span>
                     <span
-                        v-else-if="installStatus === 'error'"
-                        class="text-red-500 text-sm"
+                        v-else-if="installedOk"
+                        class="inline-flex items-center gap-1 rounded bg-green-50 dark:bg-green-900/30 px-1.5 py-0.5 text-sm text-green-700 dark:text-green-400"
                     >
-                        <icon-close-circle /> {{ installMsg }}
-                    </span>
-                    <span v-else-if="isInstalled" class="text-gray-400 text-sm">
                         <icon-check-circle /> {{ $t("cli.installed") }}
                     </span>
+                    <span
+                        v-else-if="installedStale"
+                        class="inline-flex items-center gap-1 rounded bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 text-sm text-orange-600 dark:text-orange-400"
+                    >
+                        <icon-exclamation-circle />
+                        {{ $t("cli.staleInstall") }}
+                    </span>
+                    <span
+                        v-else-if="status"
+                        class="inline-flex items-center gap-1 rounded bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 text-sm text-gray-600 dark:text-gray-300"
+                    >
+                        <span
+                            class="w-1.5 h-1.5 rounded-full bg-gray-400"
+                        ></span>
+                        {{ $t("cli.notInstalled") }}
+                    </span>
+                    <span v-else class="text-sm text-gray-500">
+                        {{ $t("common.loadingDots") }}
+                    </span>
                 </div>
-            </div>
-        </template>
-
-        <!-- Windows -->
-        <template v-else>
-            <div class="flex mb-3">
-                <div class="w-24 flex-shrink-0">{{ $t("cli.toolPath") }}</div>
+                <div v-if="status" class="mt-1.5 text-sm text-gray-500">
+                    {{ displayLocationLabel }}：
+                    <code
+                        class="bg-gray-100 dark:bg-gray-700 px-1 rounded break-words"
+                        >{{ displayLocation }}</code
+                    >
+                </div>
                 <div
-                    class="flex-grow text-gray-500 break-all text-sm leading-6"
+                    v-if="status?.installed"
+                    class="mt-1 text-sm text-gray-500"
                 >
-                    {{ cliBinPath || $t("common.loadingDots") }}
+                    {{ status.inPath ? $t("cli.inPath") : $t("cli.notInPath") }}
+                </div>
+                <div
+                    v-if="!status?.binExists && status"
+                    class="mt-2 text-sm text-orange-600"
+                >
+                    {{ $t("cli.binMissing") }}
+                </div>
+                <div v-if="showPathHint" class="mt-2">
+                    <div class="text-sm text-gray-500 mb-1">
+                        {{
+                            platform === "win"
+                                ? $t("cli.pathHintWin")
+                                : $t("cli.pathHintUnix")
+                        }}
+                    </div>
+                    <code
+                        class="inline-block bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs break-all"
+                        >{{ status?.pathHint }}</code
+                    >
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <a-button
+                        type="primary"
+                        :loading="busy === 'install'"
+                        :disabled="!canInstall || busy !== ''"
+                        @click="doInstall"
+                    >
+                        <template #icon><icon-download /></template>
+                        {{ installLabel }}
+                    </a-button>
+                    <a-popconfirm
+                        v-if="status?.installed"
+                        :content="uninstallConfirmText"
+                        :ok-text="$t('cli.uninstall')"
+                        :cancel-text="$t('common.cancel')"
+                        :ok-button-props="{ status: 'danger' }"
+                        :ok-loading="busy === 'uninstall'"
+                        :content-style="{ maxWidth: '360px' }"
+                        position="bottom"
+                        @ok="doUninstall"
+                    >
+                        <a-button
+                            type="text"
+                            status="danger"
+                            :loading="busy === 'uninstall'"
+                            :disabled="busy !== ''"
+                        >
+                            <template #icon><icon-delete /></template>
+                            {{ $t("cli.uninstall") }}
+                        </a-button>
+                    </a-popconfirm>
+                    <a-button
+                        type="text"
+                        class="!text-gray-500 dark:!text-gray-400"
+                        :loading="loadingStatus"
+                        :disabled="busy !== ''"
+                        @click="refresh"
+                    >
+                        <template #icon><icon-refresh /></template>
+                        {{ $t("cli.refresh") }}
+                    </a-button>
+                </div>
+                <div
+                    v-if="actionMsg"
+                    class="mt-2 text-sm"
+                    :class="
+                        actionTone === 'error'
+                            ? 'text-red-500'
+                            : 'text-green-600 dark:text-green-400'
+                    "
+                >
+                    <icon-check-circle v-if="actionTone === 'success'" />
+                    <icon-close-circle v-else />
+                    {{ actionMsg }}
                 </div>
             </div>
-            <div class="flex mb-3">
-                <div class="w-24 flex-shrink-0">
-                    {{ $t("cli.usageInstructions") }}
+        </div>
+
+        <div class="flex mb-3">
+            <div class="w-24 flex-shrink-0">
+                {{ $t("cli.usageInstructions") }}
+            </div>
+            <div class="flex-grow">
+                <div class="text-sm text-gray-500 mb-2">
+                    {{ $t("cli.usageDesc") }}
+                    <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded"
+                        >aigcpanel</code
+                    >
                 </div>
-                <div class="flex-grow">
-                    <div class="text-sm text-gray-500 mb-2">
-                        {{ $t("cli.addPathDesc") }}
+                <div
+                    class="bg-gray-100 dark:bg-gray-800 rounded p-3 text-sm font-mono space-y-1 overflow-x-auto"
+                >
+                    <div
+                        class="text-gray-500 dark:text-gray-400 whitespace-pre"
+                    >
+                        {{ $t("cli.commentViewVersion") }}
+                    </div>
+                    <div class="whitespace-pre">aigcpanel version</div>
+                    <div
+                        class="mt-2 text-gray-500 dark:text-gray-400 whitespace-pre"
+                    >
+                        {{ $t("cli.commentListModels") }}
+                    </div>
+                    <div class="whitespace-pre">aigcpanel serverList</div>
+                    <div
+                        class="mt-2 text-gray-500 dark:text-gray-400 whitespace-pre"
+                    >
+                        {{ $t("cli.commentCallVideoTool") }}
+                    </div>
+                    <div class="whitespace-pre">
+                        aigcpanel tools --name VideoCompress --param
+                        '{"file":"/path/to/video.mp4"}'
                     </div>
                     <div
-                        class="bg-gray-100 dark:bg-gray-800 rounded p-3 text-sm font-mono space-y-1"
+                        class="mt-2 text-gray-500 dark:text-gray-400 whitespace-pre"
                     >
-                        <div class="text-gray-400">:: 查看版本</div>
-                        <div>aigcpanel version</div>
-                        <div class="mt-2 text-gray-400">
-                            :: 查看已安装模型列表
-                        </div>
-                        <div>aigcpanel serverList</div>
-                        <div class="mt-2 text-gray-400">
-                            :: 调用工具（以视频压缩为例）
-                        </div>
-                        <div>
-                            aigcpanel tools --name VideoCompress --param
-                            '{"file":"C:\\path\\to\\video.mp4"}'
-                        </div>
-                        <div class="mt-2 text-gray-400">
-                            :: 调用工具（以语音合成为例）
-                        </div>
-                        <div>
-                            aigcpanel tools --name SoundGenerate --param
-                            '{"text":"你好"}'
-                        </div>
+                        {{ $t("cli.commentCallFunction") }}
                     </div>
-                    <div class="mt-3 text-sm text-gray-500">
-                        {{ $t("cli.configPath") }}
-                    </div>
-                    <div class="mt-3">
-                        <a-button @click="docVisible = true">
-                            <template #icon><icon-file /></template>
-                            查看完整文档
-                        </a-button>
+                    <div class="whitespace-pre">
+                        aigcpanel tools --name SoundGenerate --param
+                        '{"text":"你好"}'
                     </div>
                 </div>
+                <div class="mt-3">
+                    <a-button @click="docVisible = true">
+                        <template #icon><icon-file /></template>
+                        {{ $t("cli.viewFullDoc") }}
+                    </a-button>
+                </div>
             </div>
-        </template>
+        </div>
 
         <!-- 完整文档弹窗 -->
         <a-modal
@@ -382,9 +367,9 @@ const doInstall = async () => {
             :body-style="{ padding: '0', height: 'calc(100vh - 12rem)' }"
             :modal-style="{ 'max-height': 'calc(100vh - 4rem)' }"
         >
-            <template #title
-                ><div class="font-bold">CLI 工具完整文档</div></template
-            >
+            <template #title>
+                <div class="font-bold">{{ $t("cli.docTitle") }}</div>
+            </template>
             <MarkdownDocViewer :content="cliDocContent" />
         </a-modal>
     </div>

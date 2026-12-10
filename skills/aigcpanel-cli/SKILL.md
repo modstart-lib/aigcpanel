@@ -1,5 +1,5 @@
 ---
-name: aigcpanel-cli-skill
+name: aigcpanel-cli
 description: 通过 AIGCPanel 内置 HTTP 接口或命令行 CLI 工具调用本地 AI 模型和任务处理能力。当需要列出可用模型、安装/删除模型、调用模型生成内容、查询任务结果、查看模型日志、设置模型参数、查看 ComfyUI 工作流、或批量处理视频/音频/图片时使用本技能。适用场景：自动化脚本调用 AI 模型、外部程序集成 AIGCPanel、批量处理任务、CLI 命令行调用。
 ---
 
@@ -19,7 +19,7 @@ CLI 工具 `aigcpanel` 提供简洁的命令行接口，适合在脚本和终端
 
 ### 安装
 
-打开应用 **设置 → CLI 工具**，点击"安装到系统"，即可在终端使用 `aigcpanel` 命令。构建 CLI 使用 `make build-cli`（产物在 `dist-cli/`）。
+打开应用 **设置 → CLI 工具**，点击"安装到系统"即可在终端使用 `aigcpanel` 命令；macOS / Linux 使用软链接，Windows 使用目录链接（不可用时复制）。安装页会提示安装位置和 PATH 配置；设置页的"卸载"可移除命令。构建 CLI 使用 `make build-cli`（产物在 `dist-cli/`）。
 
 ### 命令概览
 

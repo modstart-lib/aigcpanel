@@ -27,6 +27,7 @@ import { AppRuntime } from "../env";
 import { Events } from "../event/main";
 import { Files } from "../file/main";
 import Apps from "./index";
+import { CliMain } from "./cli";
 import { AppPosition } from "./lib/position";
 import { makeLoading } from "./loading";
 import { SetupMain } from "./setup";
@@ -440,6 +441,18 @@ const getAutoLaunch = async (options?: {}) => {
 
 ipcMain.handle("app:getAutoLaunch", async (event, options?: {}) => {
     return getAutoLaunch(options);
+});
+
+ipcMain.handle("app:cliStatus", async () => {
+    return CliMain.status();
+});
+
+ipcMain.handle("app:cliInstall", async () => {
+    return CliMain.install();
+});
+
+ipcMain.handle("app:cliUninstall", async () => {
+    return CliMain.uninstall();
 });
 
 export default {
