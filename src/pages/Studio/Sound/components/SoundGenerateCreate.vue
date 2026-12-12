@@ -128,6 +128,7 @@ const emit = defineEmits({
                         <ModelAgentButton
                             biz="SoundGenerateTextPrompt"
                             :title="t('sound.copywritingGenerate')"
+                            :context-value="formData.text"
                             @result="formData.text = $event"
                             :form-items="SoundGenerateTextFormItems"
                             :prompt-default="SoundGenerateTextPrompt"

@@ -95,6 +95,50 @@ exports.default = async function (context) {
         console.log(`No matching source directory found for platform: ${platformName}-${platformArch}`);
     }
 
+    // The OpenCode SDK is imported at runtime through a computed specifier, so
+    // it lives in node_modules instead of the bundle. The packaged asar must
+    // contain it; otherwise the app fails on the first Agent request with
+    // "Cannot find package '@opencode/sdk'". Fail the build instead of shipping
+    // a package that is missing a dependency the build machine never installed.
+    const asarPath =
+        platformName === "osx"
+            ? common.pathResolve(
+                  context.appOutDir,
+                  `${context.packager.appInfo.productFilename}.app`,
+                  "Contents",
+                  "Resources",
+                  "app.asar",
+              )
+            : common.pathResolve(context.appOutDir, "resources", "app.asar");
+    if (common.exists(asarPath)) {
+        const runtimeDeps = [
+            "node_modules/@opencode/sdk/package.json",
+            "node_modules/@opencode/plugin/package.json",
+        ];
+        let files = [];
+        try {
+            files = require("@electron/asar").listPackage(asarPath);
+        } catch (e) {
+            console.log(`[check] cannot read app.asar: ${e.message}`);
+        }
+        if (files.length > 0) {
+            // asar paths follow the host separator, so compare without one.
+            const normalized = files.map((file) =>
+                String(file).replace(/\\/g, "/").replace(/^\//, ""),
+            );
+            const missing = runtimeDeps.filter(
+                (dep) => !normalized.includes(dep),
+            );
+            if (missing.length > 0) {
+                throw new Error(
+                    `打包缺少运行时依赖：${missing.join("、")}。` +
+                        ` 请先在源码目录执行 npm install，再重新打包安装。`,
+                );
+            }
+            console.log("[check] OpenCode runtime deps are inside app.asar");
+        }
+    }
+
     // common.listFiles(context.appOutDir, true).forEach((p) => {
     // console.log('BuildOptimize.path', (p.isDir ? 'D:' : 'F:') + p.path);
     // })

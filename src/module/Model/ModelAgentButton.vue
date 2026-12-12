@@ -3,6 +3,7 @@ import { ref, watch } from "vue";
 import { t } from "../../lang";
 import { Dialog } from "../../lib/dialog";
 import ModelGenerator from "./ModelGenerator.vue";
+import AgentGenerateButton from "../Agent/AgentGenerateButton.vue";
 
 export type ModelAgentButtonFormItems = {
     type: "text" | "number" | "textarea";
@@ -19,12 +20,15 @@ const props = withDefaults(
         title?: string;
         placeholder?: string;
         formItems?: ModelAgentButtonFormItems;
+        /** Current value of the input box the agent should read/write */
+        contextValue?: string;
     }>(),
     {
         systemPrompt: "",
         title: t("common.aiGenerated"),
         placeholder: t("hint.inputRequirement"),
         formItems: () => [] as ModelAgentButtonFormItems,
+        contextValue: "",
     },
 );
 
@@ -115,12 +119,24 @@ const doGenerate = async () => {
 </script>
 
 <template>
-    <a-button class="mr-1" @click="showDialog" :loading="buttonLoading">
-        <template #icon>
-            <slot name="icon"><icon-robot /></slot>
-        </template>
-        {{ title }}
-    </a-button>
+    <div class="inline-flex items-center">
+        <a-button class="mr-1" @click="showDialog" :loading="buttonLoading">
+            <template #icon>
+                <slot name="icon"><icon-robot /></slot>
+            </template>
+            {{ title }}
+        </a-button>
+        <AgentGenerateButton
+            :biz="biz"
+            :scene-title="title"
+            :prompt-default="promptDefault"
+            :system-prompt="systemPrompt"
+            :form-items="formItems"
+            :context-value="contextValue"
+            :placeholder="placeholder"
+            @result="emit('result', $event)"
+        />
+    </div>
     <a-modal v-model:visible="visible" title-align="start" :title="title">
         <template #footer>
             <a-button @click="visible = false" :disabled="loading">{{

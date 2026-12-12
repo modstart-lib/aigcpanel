@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useModelStore } from "./store/model";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { getModelLogo } from "./models";
 import { ModelType, modelTypeNormalize } from "./types";
 
@@ -17,6 +17,10 @@ type ModelRecord = {
 };
 
 const props = defineProps({
+    modelValue: {
+        type: String,
+        default: "",
+    },
     filter: {
         type: Function as unknown as () => (model: ModelRecord) => boolean,
         default: null,
@@ -27,6 +31,9 @@ const props = defineProps({
         default: "text",
     },
 });
+const emit = defineEmits<{
+    "update:modelValue": [value: string];
+}>();
 
 const model = useModelStore();
 const availableModels = computed(() => {
@@ -59,21 +66,26 @@ const availableModels = computed(() => {
     }
     return models;
 });
-const select = ref<any>(null);
+const localValue = computed({
+    get: () => props.modelValue,
+    set: (value: string) => emit("update:modelValue", value),
+});
 const selectedProvider = computed(() => {
-    if (select.value?.modelValue) {
-        const [providerId, modelId] = select.value.modelValue.split("|");
+    if (props.modelValue) {
+        const [providerId] = props.modelValue.split("|");
         for (const p of model.providers) {
             if (p.id === providerId) {
                 return p;
             }
         }
-    } else {
-        return null;
     }
+    return null;
 });
 const selectedModel = computed(() => {
-    const [providerId, modelId] = select.value.modelValue.split("|");
+    if (!props.modelValue) {
+        return null;
+    }
+    const [, modelId] = props.modelValue.split("|");
     if (!selectedProvider.value) {
         return null;
     }
@@ -97,7 +109,7 @@ defineExpose({
 
 <template>
     <a-select
-        ref="select"
+        v-model="localValue"
         style="min-width: 200px; width: auto"
         :placeholder="$t('model.select')"
     >

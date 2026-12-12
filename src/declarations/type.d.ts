@@ -582,6 +582,71 @@ type DefsMapi = {
             option?: ServerCallFunctionOption,
         ) => Promise<ServerCallFunctionResult>;
     };
+    opencodeAgent: {
+        generate: (input: {
+            provider: {
+                type: string;
+                apiUrl: string;
+                apiHost: string;
+                apiPath: string;
+                apiKey: string;
+                modelId: string;
+            };
+            text: string;
+            /** Inline data URLs attached to this turn. */
+            images?: string[];
+            businessId?: string;
+            sceneTitle?: string;
+            promptDefault?: string;
+            systemPrompt?: string;
+            currentValue?: string;
+            formItems?: Array<{ name: string; label: string; type?: string }>;
+            opencodeSessionId?: string;
+            directory?: string;
+            title?: string;
+            timeoutMs?: number;
+            clientId?: string;
+        }) => Promise<{
+            ok: boolean;
+            message: string;
+            opencodeSessionId: string;
+            appliedText?: string;
+            error?: string;
+        }>;
+        sessionList: (input: { businessId?: string }) => Promise<{
+            sessions: Array<{
+                id: string;
+                title: string;
+                metadata?: Record<string, any>;
+                created?: number;
+                updated?: number;
+            }>;
+        }>;
+        sessionContext: (input: {
+            opencodeSessionId?: string;
+        }) => Promise<{ messages: any[] }>;
+        sessionRemove: (input: {
+            opencodeSessionId?: string;
+        }) => Promise<{ removed: boolean }>;
+        interrupt: (input?: { clientId?: string }) => Promise<{ ok: boolean }>;
+        onProgress: (
+            callback: (data: {
+                clientId?: string;
+                messages: Array<{
+                    id?: string;
+                    type?: string;
+                    content?: Array<{
+                        type: string;
+                        text?: string;
+                        name?: string;
+                        id?: string;
+                        durationMs?: number;
+                        state?: any;
+                    }>;
+                }>;
+            }) => void,
+        ) => () => void;
+    };
 };
 
 declare global {

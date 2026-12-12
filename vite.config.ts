@@ -74,6 +74,26 @@ export default defineConfig(({command}) => {
         ...Object.keys("optionalDependencies" in pkg ? pkg.optionalDependencies : {}),
     ];
 
+    // The agent imports these at runtime through a computed specifier, so they
+    // stay in node_modules instead of the bundle. A package built before
+    // `npm install` would ship without them and fail on the first send.
+    const runtimePackages = ["@opencode/sdk", "@opencode/plugin"];
+    const missingRuntimePackages = isBuild
+        ? runtimePackages.filter(
+              (name) =>
+                  !fs.existsSync(
+                      path.resolve(process.cwd(), "node_modules", name, "package.json"),
+                  ),
+          )
+        : [];
+    if (missingRuntimePackages.length > 0) {
+        throw new Error(
+            `[build] 缺少运行时依赖：${missingRuntimePackages.join("、")}。` +
+                ` 请先在源码目录执行 npm install，再重新打包；` +
+                `否则安装包启动 Agent 会报 Cannot find package。`,
+        );
+    }
+
     return {
         resolve: {
             alias: {
@@ -214,6 +234,29 @@ export default defineConfig(({command}) => {
                                     format: "cjs",
                                     // entryFileNames: '[name].cjs',
                                     strict: true,
+                                },
+                            },
+                        },
+                    },
+                },
+                {
+                    // OpenCode agent worker: runs the SDK in an isolated
+                    // utility process so the renderer never loads it.
+                    entry: "electron/agent/worker.ts",
+                    vite: {
+                        build: {
+                            target: "es2015",
+                            sourcemap: undefined,
+                            minify: minify,
+                            outDir: "dist-electron/agent",
+                            lib: {
+                                formats: ["cjs"],
+                                fileName: "worker",
+                            },
+                            rollupOptions: {
+                                external: externalPackages,
+                                output: {
+                                    format: "cjs",
                                 },
                             },
                         },
