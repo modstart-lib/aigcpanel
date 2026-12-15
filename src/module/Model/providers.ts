@@ -166,10 +166,10 @@ export const SystemProviders: Record<string, SystemProviderConfig> = {
             url: "https://api.atlascloud.ai/v1/",
         },
         websites: {
-            official: "https://www.atlascloud.ai/",
-            apiKey: "https://www.atlascloud.ai/console/api-keys",
-            docs: "https://www.atlascloud.ai/docs",
-            models: "https://www.atlascloud.ai/models",
+            official: "https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            apiKey: "https://www.atlascloud.ai/console/api-keys?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            docs: "https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            models: "https://www.atlascloud.ai/models?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
         },
     },
     openai: {
