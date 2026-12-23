@@ -54,6 +54,10 @@ const doUser = async () => {
     }
     await window.$mapi.user.open();
 };
+
+const doFeedback = () => {
+    window.$mapi.app.windowOpen("feedback");
+};
 </script>
 
 <template>
@@ -198,7 +202,20 @@ const doUser = async () => {
                 <div class="text-sm truncate">{{ $t("common.setting") }}</div>
             </a>
         </div>
-        <div></div>
+        <div class="pb-2">
+            <a
+                v-if="!!AppConfig.feedbackUrl"
+                class="page-nav-item block text-center py-3"
+                data-testid="nav-feedback"
+                href="javascript:;"
+                @click="doFeedback"
+            >
+                <div class="flex justify-center">
+                    <icon-customer-service class="text-xl" />
+                </div>
+                <div class="text-sm truncate">{{ $t("nav.feedback") }}</div>
+            </a>
+        </div>
     </div>
 </template>
 

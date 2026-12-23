@@ -178,8 +178,6 @@ export const ComfyUIServer = function (config: any = null): ServerContext {
             
             // 空闲自动退出时间（秒）通过 launcherPrepareConfigJson 的 setting 通用传递
             // （config.setting.idleTimeout，服务端读取；默认 60，0 = 常驻不退出）
-            // 开发模式跳过 launcher 登录检查（生产环境由平台认证，勿设置）
-            env["AIGCPANEL_SERVER_DEV"] = "1";
             env["AIGCPANEL_SERVER_PLACEHOLDER_CONFIG"] =
                 await this.ServerApi.launcherPrepareConfigJson({
                     id: "comfyui",
