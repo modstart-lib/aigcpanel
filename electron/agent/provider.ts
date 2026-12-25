@@ -3,6 +3,7 @@
  * The app owns the model list, so the agent host is handed one
  * OpenAI-compatible provider per run instead of reading a global config.
  */
+import { providerCompatibility } from "./provider-compat";
 
 export type AgentProvider = {
     type: string;
@@ -66,6 +67,7 @@ export const createProviderPlugin = async (
     if (!baseURL) {
         throw new Error(hint || "Model API host is empty");
     }
+    const compatibility = providerCompatibility(baseURL);
     return Plugin.define({
         id: "aigcpanel-provider",
         async setup(ctx: any) {
@@ -76,6 +78,7 @@ export const createProviderPlugin = async (
                         name: "AIGCPanel",
                         activation: "enabled",
                         package: "@opencode/ai/providers/openai-compatible",
+                        ...(compatibility ? { compatibility } : {}),
                         settings: {
                             baseURL,
                             apiKey: provider.apiKey,

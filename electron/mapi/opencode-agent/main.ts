@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AppEnv } from "../env";
 import { Log } from "../log/main";
+import { abortAgentFetches, handleAgentFetchMessage } from "./fetch";
 
 type Pending = {
     resolve: (value: any) => void;
@@ -121,6 +122,14 @@ const ensureWorker = () => {
         env: { ...process.env, ...env },
     });
     child.on("message", (message: any) => {
+        if (message?.__agentFetch) {
+            handleAgentFetchMessage(message, (reply) => {
+                try {
+                    child.postMessage(reply);
+                } catch {}
+            });
+            return;
+        }
         if (message?.progress) {
             const progressItem = pending.get(message.id);
             if (progressItem?.sender && !progressItem.sender.isDestroyed()) {
@@ -144,6 +153,7 @@ const ensureWorker = () => {
     child.on("exit", (code) => {
         Log.info("OpenCodeAgent.WorkerExit", { code });
         if (worker === child) worker = null;
+        abortAgentFetches();
         rejectPending(`OpenCode agent worker exited (${code})`);
     });
     child.stdout?.on("data", (data) =>
@@ -283,6 +293,7 @@ export const OpenCodeAgent = {
     destroy() {
         if (idleTimer) clearTimeout(idleTimer);
         idleTimer = null;
+        abortAgentFetches();
         rejectPending("OpenCode agent destroyed");
         if (worker) {
             worker.kill();

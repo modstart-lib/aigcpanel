@@ -6,7 +6,12 @@
  * this free provider instead:
  *   1. Tavily's keyless mode (the same endpoint OpenCode itself uses)
  *   2. Bing RSS as a fallback when Tavily is rate limited or unavailable
+ *
+ * Requests go through fetchViaMain so they follow the system proxy / PAC /
+ * Chromium DNS in the worker utility process as well.
  */
+import { fetchViaMain } from "./fetch";
+
 export type WebSearchItem = {
     url: string;
     title?: string;
@@ -55,7 +60,7 @@ const tavilySearch = async (
     query: string,
     signal?: AbortSignal,
 ): Promise<WebSearchItem[]> => {
-    const response = await fetch("https://api.tavily.com/search", {
+    const response = await fetchViaMain("https://api.tavily.com/search", {
         method: "POST",
         signal: timeoutSignal(signal),
         headers: {
@@ -119,7 +124,7 @@ const bingSearch = async (
     const url =
         "https://www.bing.com/search?format=rss&count=" +
         `${MAX_RESULTS}&q=${encodeURIComponent(query)}`;
-    const response = await fetch(url, {
+    const response = await fetchViaMain(url, {
         signal: timeoutSignal(signal),
         headers: {
             "User-Agent": USER_AGENT,

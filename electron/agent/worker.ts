@@ -111,6 +111,8 @@ const handle = async (request: WorkerRequest) => {
 
 parentPort?.on("message", (event: any) => {
     const request = (event?.data ?? event) as WorkerRequest;
+    // Fetch bridge chunks/headers are handled by the fetch module's listener.
+    if ((request as any)?.__agentFetch) return;
     // Interrupt must bypass the serial queue: the running request owns the queue.
     if (request.kind === "interrupt") {
         void interruptActive(request.payload?.clientId).then(

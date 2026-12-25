@@ -16,6 +16,7 @@ import {
     PROVIDER_ID,
     type AgentProvider,
 } from "./provider";
+import { fetchViaMain } from "./fetch";
 import { freeWebSearch } from "./websearch";
 
 export type AgentRunInput = {
@@ -113,6 +114,7 @@ export const createHost = async (dataRoot: string, plugins: any[] = []) => {
         database: { path: agentDbPath(dataRoot) },
         models: { fetch: false, snapshot: false },
         fs: { filewatcher: false },
+        fetch: fetchViaMain,
     });
 };
 
