@@ -42,7 +42,7 @@ import { ModelProvider } from "./provider/provider";
 import { Provider } from "./types";
 
 const ProviderLogoMap = {
-    
+    atlascloud: OpenAiProviderLogo,
     openai: OpenAiProviderLogo,
     silicon: SiliconFlowProviderLogo,
     deepseek: DeepSeekProviderLogo,
@@ -98,7 +98,7 @@ export function getProviderUrl(provider: Provider) {
 
 export const getProviderTitle = (providerId: string) => {
     const map: Record<string, string> = {
-        
+        atlascloud: "Atlas Cloud",
         aihubmix: "AiHubMix",
         alayanew: "Alaya NeW",
         anthropic: "Anthropic",
@@ -161,6 +161,17 @@ export type SystemProviderConfig = {
 };
 
 export const SystemProviders: Record<string, SystemProviderConfig> = {
+    atlascloud: {
+        api: {
+            url: "https://api.atlascloud.ai/v1/",
+        },
+        websites: {
+            official: "https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            apiKey: "https://www.atlascloud.ai/console/api-keys?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            docs: "https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+            models: "https://www.atlascloud.ai/models?utm_source=github&utm_medium=link&utm_campaign=aigcpanel",
+        },
+    },
     openai: {
         api: {
             url: "https://api.openai.com",
