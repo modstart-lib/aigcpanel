@@ -71,6 +71,7 @@ export const modelStore = defineStore("model", {
                     isSystem: true,
                     apiUrl: provider.api.url,
                     apiPath: provider.api.path,
+                    modelsUrl: provider.api.models,
                     websites: {
                         official: provider.websites?.official || "",
                         docs: provider.websites?.docs || "",

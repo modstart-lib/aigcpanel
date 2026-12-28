@@ -1327,6 +1327,43 @@ export const SystemModels: Record<string, Partial<Model>[]> = {
             group: "Mistral",
         },
     ],
+    trustedrouter: [
+        {
+            id: "trustedrouter/auto",
+            provider: "trustedrouter",
+            name: "TrustedRouter Auto",
+            group: "TrustedRouter",
+            caps: { vision: true, tools: true },
+        },
+        {
+            id: "deepseek/deepseek-v4.1-flash-1214",
+            provider: "trustedrouter",
+            name: "DeepSeek: DeepSeek V4.1 Flash 1214",
+            group: "DeepSeek",
+            caps: { vision: true, tools: true },
+        },
+        {
+            id: "z-ai/glm-5.3-flash",
+            provider: "trustedrouter",
+            name: "Z.ai: GLM 5.3 Flash",
+            group: "GLM",
+            caps: { vision: true, tools: true },
+        },
+        {
+            id: "qwen/qwen3.7-plus",
+            provider: "trustedrouter",
+            name: "Qwen3.7 Plus",
+            group: "Qwen",
+            caps: { vision: true, tools: true },
+        },
+        {
+            id: "openai/gpt-6-luna",
+            provider: "trustedrouter",
+            name: "OpenAI: GPT-6 Luna",
+            group: "GPT",
+            caps: { vision: true, tools: true },
+        },
+    ],
     groq: [
         {
             id: "llama3-8b-8192",

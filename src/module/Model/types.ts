@@ -59,6 +59,8 @@ export type Provider = {
      * dedicated OpenAI compatible prefix.
      */
     apiPath?: string;
+    /** 公开的模型列表地址，无需 API Key */
+    modelsUrl?: string;
     websites: {
         official: string;
         docs: string;
