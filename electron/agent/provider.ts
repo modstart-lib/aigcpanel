@@ -3,6 +3,7 @@
  * The app owns the model list, so the agent host is handed one
  * OpenAI-compatible provider per run instead of reading a global config.
  */
+import { appHeaders } from "../../src/module/Model/provider/headers";
 import { providerCompatibility } from "./provider-compat";
 
 export type AgentProvider = {
@@ -86,9 +87,14 @@ export const createProviderPlugin = async (
                         },
                         request: {
                             settings: {},
-                            headers: provider.apiKey
-                                ? { Authorization: `Bearer ${provider.apiKey}` }
-                                : {},
+                            headers: {
+                                ...(provider.apiKey
+                                    ? {
+                                          Authorization: `Bearer ${provider.apiKey}`,
+                                      }
+                                    : {}),
+                                ...appHeaders(baseURL),
+                            },
                             body: {},
                         },
                     },

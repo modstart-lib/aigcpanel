@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { fetchModelList, LiveModel } from "../modelList";
 import { useModelStore } from "../store/model";
 import { ModelType, modelTypeOptions } from "../types";
 
@@ -23,14 +24,37 @@ const data = ref({
         tools: false,
     },
 });
+const liveModels = ref<LiveModel[]>([]);
+const liveOptions = computed(() =>
+    liveModels.value.map((m) => ({ value: m.id, label: m.id })),
+);
+const loadLiveModels = async () => {
+    liveModels.value = [];
+    const url = props.provider?.modelsUrl;
+    if (!url) {
+        return;
+    }
+    const models = await fetchModelList(url);
+    if (props.provider?.modelsUrl === url) {
+        liveModels.value = models;
+    }
+};
 watch(
     () => data.value.id,
     (val) => {
-        data.value.name = data.value.id;
-        data.value.group = data.value.id;
+        const live = liveModels.value.find((m) => m.id === val);
+        data.value.name = live ? live.name : data.value.id;
+        data.value.group = live ? live.group : data.value.id;
+        if (live) {
+            data.value.caps = {
+                vision: !!live.caps.vision,
+                tools: !!live.caps.tools,
+            };
+        }
     },
 );
 const show = () => {
+    loadLiveModels().then();
     data.value.id = "";
     data.value.name = "";
     data.value.group = "";
@@ -77,7 +101,15 @@ defineExpose({
         <div>
             <a-form :model="data" label-align="left" class="mt-4">
                 <a-form-item :label="$t('model.id')" name="title" required>
+                    <a-auto-complete
+                        v-if="provider?.modelsUrl"
+                        v-model:model-value="data.id"
+                        :data="liveOptions"
+                        :virtual-list-props="{ height: 240 }"
+                        :placeholder="$t('placeholder.requiredGpt')"
+                    />
                     <a-input
+                        v-else
                         v-model:model-value="data.id"
                         :placeholder="$t('placeholder.requiredGpt')"
                     />

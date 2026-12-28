@@ -35,6 +35,7 @@ import SiliconFlowProviderLogo from "./assets/image/providers/silicon.png";
 import StepProviderLogo from "./assets/image/providers/step.png";
 import TencentCloudProviderLogo from "./assets/image/providers/tencent-cloud-ti.png";
 import TogetherProviderLogo from "./assets/image/providers/together.png";
+import TrustedRouterProviderLogo from "./assets/image/providers/trustedrouter.png";
 import BytedanceProviderLogo from "./assets/image/providers/volcengine.png";
 import XirangProviderLogo from "./assets/image/providers/xirang.png";
 import ZhipuProviderLogo from "./assets/image/providers/zhipu.png";
@@ -53,6 +54,7 @@ const ProviderLogoMap = {
     lmstudio: LMStudioProviderLogo,
     moonshot: MoonshotProviderLogo,
     openrouter: OpenRouterProviderLogo,
+    trustedrouter: TrustedRouterProviderLogo,
     baichuan: BaichuanProviderLogo,
     dashscope: BailianProviderLogo,
     modelscope: ModelScopeProviderLogo,
@@ -135,6 +137,7 @@ export const getProviderTitle = (providerId: string) => {
         stepfun: t("provider.stepfun"),
         "tencent-cloud-ti": t("provider.tencentCloudTi"),
         together: "Together",
+        trustedrouter: "TrustedRouter",
         xirang: t("provider.xirang"),
         zhinao: t("provider.zhinao"),
         zhipu: t("provider.zhipu"),
@@ -151,6 +154,8 @@ export type SystemProviderConfig = {
          * OpenAI compatible prefix such as `/v1beta/openai`.
          */
         path?: string;
+        /** 公开的模型列表地址，无需 API Key，用于「添加模型」时选择 */
+        models?: string;
     };
     websites?: {
         official?: string;
@@ -418,6 +423,18 @@ export const SystemProviders: Record<string, SystemProviderConfig> = {
             apiKey: "https://openrouter.ai/settings/keys",
             docs: "https://openrouter.ai/docs/quick-start",
             models: "https://openrouter.ai/docs/models",
+        },
+    },
+    trustedrouter: {
+        api: {
+            url: "https://api.trustedrouter.com",
+            models: "https://api.trustedrouter.com/v1/models?output_modalities=text&view=compact",
+        },
+        websites: {
+            official: "https://trustedrouter.com/?utm_source=aigcpanel",
+            apiKey: "https://trustedrouter.com/console/api-keys?utm_source=aigcpanel",
+            docs: "https://trustedrouter.com/docs?utm_source=aigcpanel",
+            models: "https://trustedrouter.com/models?utm_source=aigcpanel",
         },
     },
     groq: {

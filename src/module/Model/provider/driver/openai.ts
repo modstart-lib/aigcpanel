@@ -1,5 +1,6 @@
 import { ChatParam, ProviderType } from "../../types";
 import { ModelChatResult } from "../provider";
+import { appHeaders } from "../headers";
 import { AbstractModelProvider } from "./base";
 
 export class OpenAiModelProvider extends AbstractModelProvider {
@@ -33,6 +34,7 @@ export class OpenAiModelProvider extends AbstractModelProvider {
             headers: {
                 Authorization: `Bearer ${this.config.apiKey}`,
                 "Content-Type": "application/json",
+                ...appHeaders(this.config.url),
             },
             body: JSON.stringify({
                 model: this.config.modelId,
